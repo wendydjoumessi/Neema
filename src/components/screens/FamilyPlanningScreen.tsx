@@ -1,3 +1,4 @@
+import { dfOpts, tr } from '@/i18n';
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -82,11 +83,9 @@ export function FamilyPlanningScreen() {
       <div className="neema-gradient-hero px-4 md:px-8 pt-safe-top pb-6">
         <div className="pt-4">
           <h1 className="font-display text-xl md:text-2xl lg:text-3xl font-bold text-foreground">
-            Family Planning
-          </h1>
+            {tr("Family Planning")}</h1>
           <p className="text-sm md:text-base text-muted-foreground">
-            Fertility tracking and education
-          </p>
+            {tr("Fertility tracking and education")}</p>
         </div>
       </div>
 
@@ -95,36 +94,33 @@ export function FamilyPlanningScreen() {
           <TabsList className="grid w-full grid-cols-3 mb-6">
             <TabsTrigger value="tracking">
               <Target className="w-4 h-4 mr-2" />
-              Track
-            </TabsTrigger>
+              {tr("Track")}</TabsTrigger>
             <TabsTrigger value="planning">
               <Heart className="w-4 h-4 mr-2" />
-              Planning
-            </TabsTrigger>
+              {tr("Planning")}</TabsTrigger>
             <TabsTrigger value="education">
               <Info className="w-4 h-4 mr-2" />
-              Learn
-            </TabsTrigger>
+              {tr("Learn")}</TabsTrigger>
           </TabsList>
 
           <TabsContent value="tracking" className="space-y-4">
             {/* Cycle Setup */}
             <Card variant="soft">
               <CardHeader>
-                <CardTitle className="text-lg">Your Cycle</CardTitle>
+                <CardTitle className="text-lg">{tr("Your Cycle")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Label className="text-sm mb-2 block">First day of last period</Label>
+                  <Label className="text-sm mb-2 block">{tr("First day of last period")}</Label>
                   <Input
                     type="date"
                     className="h-12"
-                    max={format(new Date(), 'yyyy-MM-dd')}
+                    max={format(new Date(), 'yyyy-MM-dd', dfOpts())}
                     onChange={(e) => setLastPeriodDate(e.target.value ? new Date(e.target.value) : null)}
                   />
                 </div>
                 <div>
-                  <Label className="text-sm mb-2 block">Average cycle length: {cycleLength} days</Label>
+                  <Label className="text-sm mb-2 block">{tr("Average cycle length: ")}{cycleLength} {tr(" days")}</Label>
                   <input
                     type="range"
                     min="21"
@@ -134,8 +130,8 @@ export function FamilyPlanningScreen() {
                     className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
                   />
                   <div className="flex justify-between text-xs text-muted-foreground mt-1">
-                    <span>21 days</span>
-                    <span>35 days</span>
+                    <span>{tr("21 days")}</span>
+                    <span>{tr("35 days")}</span>
                   </div>
                 </div>
               </CardContent>
@@ -153,7 +149,7 @@ export function FamilyPlanningScreen() {
                     <ChevronLeft className="w-5 h-5" />
                   </Button>
                   <CardTitle className="text-lg">
-                    {format(currentMonth, 'MMMM yyyy')}
+                    {tr(format(currentMonth, 'MMMM yyyy', dfOpts()))}
                   </CardTitle>
                   <Button 
                     variant="ghost" 
@@ -169,7 +165,7 @@ export function FamilyPlanningScreen() {
                 <div className="grid grid-cols-7 gap-1 mb-2">
                   {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((day, i) => (
                     <div key={i} className="text-center text-xs font-medium text-muted-foreground py-2">
-                      {day}
+                      {tr(day)}
                     </div>
                   ))}
                 </div>
@@ -190,7 +186,7 @@ export function FamilyPlanningScreen() {
                           isToday(day) ? 'ring-2 ring-primary' : ''
                         }`}
                       >
-                        {format(day, 'd')}
+                        {tr(format(day, 'd', dfOpts()))}
                       </div>
                     );
                   })}
@@ -200,15 +196,15 @@ export function FamilyPlanningScreen() {
                 <div className="flex flex-wrap gap-4 mt-4 pt-4 border-t">
                   <div className="flex items-center gap-2 text-sm">
                     <div className="w-4 h-4 rounded-full bg-destructive/20" />
-                    <span className="text-muted-foreground">Period</span>
+                    <span className="text-muted-foreground">{tr("Period")}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <div className="w-4 h-4 rounded-full bg-secondary/30" />
-                    <span className="text-muted-foreground">Fertile</span>
+                    <span className="text-muted-foreground">{tr("Fertile")}</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm">
                     <div className="w-4 h-4 rounded-full bg-primary" />
-                    <span className="text-muted-foreground">Ovulation</span>
+                    <span className="text-muted-foreground">{tr("Ovulation")}</span>
                   </div>
                 </div>
               </CardContent>
@@ -220,15 +216,15 @@ export function FamilyPlanningScreen() {
                 <Card variant="gradient-secondary">
                   <CardContent className="p-4 text-center">
                     <Sparkles className="w-6 h-6 mx-auto mb-2" />
-                    <p className="text-xs opacity-80">Ovulation</p>
-                    <p className="font-bold">{format(fertility.ovulationDay, 'MMM d')}</p>
+                    <p className="text-xs opacity-80">{tr("Ovulation")}</p>
+                    <p className="font-bold">{tr(format(fertility.ovulationDay, 'MMM d', dfOpts()))}</p>
                   </CardContent>
                 </Card>
                 <Card variant="soft">
                   <CardContent className="p-4 text-center">
                     <Droplets className="w-6 h-6 mx-auto mb-2 text-destructive" />
-                    <p className="text-xs text-muted-foreground">Next Period</p>
-                    <p className="font-bold text-foreground">{format(fertility.nextPeriod, 'MMM d')}</p>
+                    <p className="text-xs text-muted-foreground">{tr("Next Period")}</p>
+                    <p className="font-bold text-foreground">{tr(format(fertility.nextPeriod, 'MMM d', dfOpts()))}</p>
                   </CardContent>
                 </Card>
               </div>
@@ -241,13 +237,13 @@ export function FamilyPlanningScreen() {
               <AspectRatio ratio={16/9}>
                 <img 
                   src={pregnantCoupleImg} 
-                  alt="Happy pregnant couple" 
+                  alt={tr("Happy pregnant couple")} 
                   className="w-full h-full object-cover"
                 />
               </AspectRatio>
               <CardContent className="p-4">
-                <h3 className="font-display text-lg font-semibold text-foreground">Your Journey Together</h3>
-                <p className="text-sm text-muted-foreground">Planning for the family you've always dreamed of</p>
+                <h3 className="font-display text-lg font-semibold text-foreground">{tr("Your Journey Together")}</h3>
+                <p className="text-sm text-muted-foreground">{tr("Planning for the family you've always dreamed of")}</p>
               </CardContent>
             </Card>
 
@@ -255,16 +251,14 @@ export function FamilyPlanningScreen() {
               <CardContent className="p-5 text-center">
                 <Heart className="w-10 h-10 mx-auto mb-4" />
                 <h3 className="font-display text-xl font-bold mb-2">
-                  Ready to Conceive?
-                </h3>
+                  {tr("Ready to Conceive?")}</h3>
                 <p className="text-sm opacity-80 mb-4">
-                  Your fertile window is the best time to try for a baby
-                </p>
+                  {tr("Your fertile window is the best time to try for a baby")}</p>
                 {fertility && (
                   <div className="bg-background/30 rounded-xl p-4">
-                    <p className="text-sm opacity-80">Best days to try:</p>
+                    <p className="text-sm opacity-80">{tr("Best days to try:")}</p>
                     <p className="text-lg font-bold">
-                      {format(fertility.fertileStart, 'MMM d')} - {format(fertility.fertileEnd, 'MMM d')}
+                      {tr(format(fertility.fertileStart, 'MMM d', dfOpts()))} - {tr(format(fertility.fertileEnd, 'MMM d', dfOpts()))}
                     </p>
                   </div>
                 )}
@@ -274,7 +268,7 @@ export function FamilyPlanningScreen() {
             {/* Preconception Tips */}
             <Card variant="elevated">
               <CardHeader>
-                <CardTitle className="text-lg">Preconception Tips</CardTitle>
+                <CardTitle className="text-lg">{tr("Preconception Tips")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <ul className="space-y-3">
@@ -288,7 +282,7 @@ export function FamilyPlanningScreen() {
                   ].map((tip, i) => (
                     <li key={i} className="flex items-start gap-3 text-sm">
                       <span className="text-primary">✓</span>
-                      <span className="text-muted-foreground">{tip}</span>
+                      <span className="text-muted-foreground">{tr(tip)}</span>
                     </li>
                   ))}
                 </ul>
@@ -302,13 +296,13 @@ export function FamilyPlanningScreen() {
               <AspectRatio ratio={16/9}>
                 <img 
                   src={familyPlanningImg} 
-                  alt="Happy family" 
+                  alt={tr("Happy family")} 
                   className="w-full h-full object-cover"
                 />
               </AspectRatio>
               <CardContent className="p-4">
-                <h3 className="font-display text-lg font-semibold text-foreground">Learn & Grow</h3>
-                <p className="text-sm text-muted-foreground">Understanding your body and family planning options</p>
+                <h3 className="font-display text-lg font-semibold text-foreground">{tr("Learn & Grow")}</h3>
+                <p className="text-sm text-muted-foreground">{tr("Understanding your body and family planning options")}</p>
               </CardContent>
             </Card>
 
@@ -316,13 +310,11 @@ export function FamilyPlanningScreen() {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Shield className="w-5 h-5 text-partner" />
-                  Contraception Options
-                </CardTitle>
+                  {tr("Contraception Options")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-sm text-muted-foreground mb-4">
-                  If you're not ready for pregnancy, consult your healthcare provider about these options:
-                </p>
+                  {tr("If you're not ready for pregnancy, consult your healthcare provider about these options:")}</p>
                 <div className="space-y-3">
                   {[
                     { name: 'Hormonal Birth Control', desc: 'Pills, patches, rings, injections' },
@@ -331,8 +323,8 @@ export function FamilyPlanningScreen() {
                     { name: 'Natural Family Planning', desc: 'Fertility awareness methods' },
                   ].map((method, i) => (
                     <div key={i} className="p-3 rounded-xl bg-muted">
-                      <p className="font-medium text-foreground">{method.name}</p>
-                      <p className="text-xs text-muted-foreground">{method.desc}</p>
+                      <p className="font-medium text-foreground">{tr(method.name)}</p>
+                      <p className="text-xs text-muted-foreground">{tr(method.desc)}</p>
                     </div>
                   ))}
                 </div>
@@ -341,25 +333,25 @@ export function FamilyPlanningScreen() {
 
             <Card variant="elevated">
               <CardHeader>
-                <CardTitle className="text-lg">Understanding Your Cycle</CardTitle>
+                <CardTitle className="text-lg">{tr("Understanding Your Cycle")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
                   <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20">
-                    <p className="font-medium text-destructive mb-1">Menstrual Phase (Days 1-5)</p>
-                    <p className="text-sm text-muted-foreground">The uterine lining sheds</p>
+                    <p className="font-medium text-destructive mb-1">{tr("Menstrual Phase (Days 1-5)")}</p>
+                    <p className="text-sm text-muted-foreground">{tr("The uterine lining sheds")}</p>
                   </div>
                   <div className="p-4 rounded-xl bg-muted">
-                    <p className="font-medium text-foreground mb-1">Follicular Phase (Days 1-13)</p>
-                    <p className="text-sm text-muted-foreground">Eggs develop in the ovaries</p>
+                    <p className="font-medium text-foreground mb-1">{tr("Follicular Phase (Days 1-13)")}</p>
+                    <p className="text-sm text-muted-foreground">{tr("Eggs develop in the ovaries")}</p>
                   </div>
                   <div className="p-4 rounded-xl bg-primary/10 border border-primary/20">
-                    <p className="font-medium text-primary mb-1">Ovulation (Day 14)</p>
-                    <p className="text-sm text-muted-foreground">Egg is released - peak fertility</p>
+                    <p className="font-medium text-primary mb-1">{tr("Ovulation (Day 14)")}</p>
+                    <p className="text-sm text-muted-foreground">{tr("Egg is released - peak fertility")}</p>
                   </div>
                   <div className="p-4 rounded-xl bg-secondary/20 border border-secondary/30">
-                    <p className="font-medium text-secondary-foreground mb-1">Luteal Phase (Days 15-28)</p>
-                    <p className="text-sm text-muted-foreground">Body prepares for possible pregnancy</p>
+                    <p className="font-medium text-secondary-foreground mb-1">{tr("Luteal Phase (Days 15-28)")}</p>
+                    <p className="text-sm text-muted-foreground">{tr("Body prepares for possible pregnancy")}</p>
                   </div>
                 </div>
               </CardContent>

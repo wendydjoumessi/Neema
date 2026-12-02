@@ -1,3 +1,5 @@
+import { LanguageSwitch } from '@/i18n/LanguageSwitch';
+import { tr } from '@/i18n';
 import { useEffect, useState } from 'react';
 import { Menu, X, LogIn } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -40,25 +42,24 @@ export function SiteHeader({ onGetStarted, onLogin, onNavigate, scrollToSection 
 
   return (
     <header className={cn('sticky top-0 z-40 bg-neema-cream/95 transition-shadow', (scrolled || open) && 'shadow-[0_1px_0_#E8E2D9,0_4px_12px_rgba(43,45,66,0.06)]')}>
-      <nav aria-label="Main" className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-2 md:px-10">
+      <nav aria-label={tr("Main")} className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-2 md:px-10">
         <a href="#top" onClick={(e) => { e.preventDefault(); setOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="flex-none">
-          <img src={logo} alt="Neema — Care for Every Stage, home" className="h-14 w-auto md:h-16" />
+          <img src={logo} alt={tr("Neema — Care for Every Stage, home")} className="h-14 w-auto md:h-16" />
         </a>
         <div className="flex items-center gap-1">
+          <LanguageSwitch className="mr-1" />
           {links.map((l) => (
-            <button key={l.label} type="button" className={desktopLink} onClick={l.action}>{l.label}</button>
+            <button key={l.label} type="button" className={desktopLink} onClick={l.action}>{tr(l.label)}</button>
           ))}
           {onLogin && (
             <button type="button" onClick={onLogin} className="hidden min-h-[48px] items-center rounded-full px-4 font-semibold text-neema-dark hover:bg-neema-sand sm:inline-flex">
-              Log in
-            </button>
+              {tr("Log in")}</button>
           )}
           <button type="button" onClick={onGetStarted} className="ml-1 min-h-[48px] whitespace-nowrap rounded-xl bg-neema-dark px-4 font-semibold text-white shadow-md active:scale-[0.98] sm:px-5">
-            Get started
-          </button>
+            {tr("Get started")}</button>
           <button
             type="button"
-            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-label={tr(open ? 'Close menu' : 'Open menu')}
             aria-expanded={open}
             aria-controls="site-menu"
             onClick={() => setOpen(!open)}
@@ -75,21 +76,19 @@ export function SiteHeader({ onGetStarted, onLogin, onNavigate, scrollToSection 
             {links.map((l) => (
               <li key={l.label}>
                 <button type="button" onClick={go(l.action)} className="flex min-h-[52px] w-full items-center border-b border-neema-line text-left text-lg font-semibold">
-                  {l.label}
+                  {tr(l.label)}
                 </button>
               </li>
             ))}
             {onLogin && (
               <li>
                 <button type="button" onClick={go(onLogin)} className="flex min-h-[52px] w-full items-center gap-2 border-b border-neema-line text-left text-lg font-semibold text-neema-dark">
-                  <LogIn className="h-5 w-5" /> Log in
-                </button>
+                  <LogIn className="h-5 w-5" /> {tr(" Log in")}</button>
               </li>
             )}
             <li className="pt-3">
               <button type="button" onClick={go(onGetStarted)} className="min-h-[56px] w-full rounded-xl bg-neema-dark text-lg font-semibold text-white">
-                Get started free
-              </button>
+                {tr("Get started free")}</button>
             </li>
           </ul>
         </div>

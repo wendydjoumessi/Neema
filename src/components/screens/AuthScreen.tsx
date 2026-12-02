@@ -1,3 +1,5 @@
+import { LanguageSwitch } from '@/i18n/LanguageSwitch';
+import { tr } from '@/i18n';
 import { useRef, useState } from 'react';
 import { Mail, Lock, User as UserIcon, ArrowLeft, Eye, EyeOff, ShieldCheck, LoaderCircle, MapPin, Globe2, Map as MapIcon, Home, ChevronDown } from 'lucide-react';
 import { CAMEROON, COUNTRIES, REGIONS } from '@/neema/location';
@@ -89,7 +91,7 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
         setMode('login');
         setNotice(`Sign-up received. Check ${v.email} for your confirmation link (including spam). Confirm your email, then log in to save your pregnancy details.`);
       } else if (user) {
-        toast.success('Your account is ready. You’re signed in.');
+        toast.success(tr('Your account is ready. You’re signed in.'));
         onSignedIn(user.id);
       }
     });
@@ -120,22 +122,22 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
   const inputCls = 'min-h-[52px] w-full rounded-xl border border-neema-border bg-white pl-11 pr-4 text-base text-neema-ink placeholder:text-neema-muted transition-colors duration-150 focus:border-neema-primary focus:outline-none focus:ring-2 focus:ring-neema-primary/30';
   const field = (id: string, label: string, Icon: typeof Mail, props: React.InputHTMLAttributes<HTMLInputElement>, eye = false) => (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-semibold text-neema-ink">{label}</label>
+      <label htmlFor={id} className="text-[13px] font-semibold text-neema-ink">{tr(label)}</label>
       <div className="relative">
         <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neema-muted" />
-        <input id={id} required disabled={isLoading} aria-invalid={!!validation[id.replace('signup-', '')]} aria-describedby={validation[id.replace('signup-', '')] ? `${id}-error` : id === 'signup-password' ? 'password-help' : undefined} className={cn(inputCls, eye && 'pr-12')} {...props} onChange={(e) => {
+        <input id={id} required disabled={isLoading} aria-invalid={!!validation[id.replace('signup-', '')]} aria-describedby={validation[id.replace('signup-', '')] ? `${id}-error` : id === 'signup-password' ? 'password-help' : undefined} className={cn(inputCls, eye && 'pr-12')} {...props} placeholder={tr(props.placeholder)} onChange={(e) => {
           props.onChange?.(e);
           setError('');
           setValidation((current) => { const next = { ...current }; delete next[id.replace('signup-', '')]; return next; });
         }} />
         {eye && (
-          <button type="button" disabled={isLoading} onClick={() => setShowPassword(!showPassword)} aria-label={showPassword ? 'Hide password' : 'Show password'}
+          <button type="button" disabled={isLoading} onClick={() => setShowPassword(!showPassword)} aria-label={tr(showPassword ? 'Hide password' : 'Show password')}
             className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-neema-muted-strong hover:text-neema-ink">
             {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
           </button>
         )}
       </div>
-      {validation[id.replace('signup-', '')] && <p id={`${id}-error`} role="alert" className="text-sm font-medium text-neema-dark">{validation[id.replace('signup-', '')]}</p>}
+      {validation[id.replace('signup-', '')] && <p id={`${id}-error`} role="alert" className="text-sm font-medium text-neema-dark">{tr(validation[id.replace('signup-', '')])}</p>}
     </div>
   );
   const pwType = showPassword ? 'text' : 'password';
@@ -143,18 +145,18 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
     const key = id.replace('signup-', '');
     return (
       <div className="flex flex-col gap-1.5">
-        <label htmlFor={id} className="text-[13px] font-semibold text-neema-ink">{label}</label>
+        <label htmlFor={id} className="text-[13px] font-semibold text-neema-ink">{tr(label)}</label>
         <div className="relative">
           <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neema-muted" />
           <select id={id} disabled={isLoading} value={value} aria-invalid={!!validation[key]} aria-describedby={validation[key] ? `${id}-error` : undefined}
             onChange={(e) => { onChange(e.target.value); setError(''); setValidation((c) => { const n = { ...c }; delete n[key]; return n; }); }}
             className={cn(inputCls, 'appearance-none pr-10', !value && 'text-neema-muted')}>
-            <option value="" disabled>{placeholder}</option>
-            {options.map((o) => <option key={o} value={o}>{o}</option>)}
+            <option value="" disabled>{tr(placeholder)}</option>
+            {options.map((o) => <option key={o} value={o}>{tr(o)}</option>)}
           </select>
           <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neema-muted" />
         </div>
-        {validation[key] && <p id={`${id}-error`} role="alert" className="text-sm font-medium text-neema-dark">{validation[key]}</p>}
+        {validation[key] && <p id={`${id}-error`} role="alert" className="text-sm font-medium text-neema-dark">{tr(validation[key])}</p>}
       </div>
     );
   };
@@ -168,16 +170,15 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
           <div aria-hidden="true" className="neema-drift-slow absolute -bottom-14 -left-10 h-40 w-40 rounded-full bg-neema-primary/10" />
           <header className="relative flex items-center justify-between">
             <button type="button" disabled={isLoading} onClick={onBack} className="flex min-h-[48px] items-center gap-1.5 rounded-full bg-white/70 px-3 font-semibold text-neema-dark backdrop-blur transition-colors duration-150 hover:bg-white">
-              <ArrowLeft className="h-5 w-5" /> Back
-            </button>
-            <img src={logo} alt="Neema — Care for Every Stage" className="h-14 w-auto" />
+              <ArrowLeft className="h-5 w-5" /> {tr(" Back")}</button>
+            <div className="flex items-center gap-2"><LanguageSwitch className="bg-white/70" /><img src={logo} alt={tr("Neema — Care for Every Stage")} className="h-12 w-auto" /></div>
           </header>
           <div className="relative mt-5 flex items-end gap-3">
             <div key={mode} className="neema-rise min-w-0 flex-1">
-              <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-neema-dark">Your account</div>
-              <h1 className="font-sans mt-2 text-3xl font-bold leading-tight">{mode === 'forgot' ? 'Reset your password' : isLogin ? 'Welcome back' : 'Create your account'}</h1>
+              <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-neema-dark">{tr("Your account")}</div>
+              <h1 className="font-sans mt-2 text-3xl font-bold leading-tight">{tr(mode === 'forgot' ? 'Reset your password' : isLogin ? 'Welcome back' : 'Create your account')}</h1>
               <p className="mt-2 text-lg text-neema-muted-strong">
-                {defaultRole === 'mother' ? 'Your pregnancy and family care, in one place.' : 'Stay close and support the mother.'}
+                {tr(defaultRole === 'mother' ? 'Your pregnancy and family care, in one place.' : 'Stay close and support the mother.')}
               </p>
             </div>
             <span aria-hidden="true" className="neema-float block h-24 w-24 flex-none sm:h-28 sm:w-28">
@@ -192,35 +193,35 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
           <Segmented label="Account" value={mode} onChange={switchMode}
             options={[{ id: 'login', label: 'Log in' }, { id: 'signup', label: 'Sign up' }]} />
         )}
-        {notice && <p role="status" className="neema-fade mx-3.5 mt-4 rounded-xl bg-neema-success-soft px-4 py-3 font-medium text-neema-success-ink">{notice}</p>}
-        {error && <p role="alert" className="neema-fade mx-3.5 mt-4 rounded-xl bg-neema-primary-soft px-4 py-3 font-medium text-neema-dark">{error}</p>}
+        {notice && <p role="status" className="neema-fade mx-3.5 mt-4 rounded-xl bg-neema-success-soft px-4 py-3 font-medium text-neema-success-ink">{tr(notice)}</p>}
+        {error && <p role="alert" className="neema-fade mx-3.5 mt-4 rounded-xl bg-neema-primary-soft px-4 py-3 font-medium text-neema-dark">{tr(error)}</p>}
 
         <section key={mode} aria-busy={isLoading} className="neema-stagger p-3.5 pt-5">
           {mode === 'forgot' ? (
             <form onSubmit={handleForgot} className="flex flex-col gap-4">
-              <p className="text-neema-muted-strong">Enter your email and we’ll send you a link to choose a new password.</p>
+              <p className="text-neema-muted-strong">{tr("Enter your email and we’ll send you a link to choose a new password.")}</p>
               {field('forgot-email', 'Email', Mail, { type: 'email', placeholder: 'you@example.com', value: loginEmail, onChange: (e) => setLoginEmail(e.target.value), autoComplete: 'email' })}
-              <SubmitBtn loading={isLoading} pendingText="Sending reset link…">Send reset link</SubmitBtn>
-              <button type="button" onClick={() => switchMode('login')} className="min-h-[48px] font-semibold text-neema-dark">Back to log in</button>
+              <SubmitBtn loading={isLoading} pendingText="Sending reset link…">{tr("Send reset link")}</SubmitBtn>
+              <button type="button" onClick={() => switchMode('login')} className="min-h-[48px] font-semibold text-neema-dark">{tr("Back to log in")}</button>
             </form>
           ) : isLogin ? (
             <form onSubmit={handleLogin} className="flex flex-col gap-4">
               {field('login-email', 'Email', Mail, { type: 'email', placeholder: 'you@example.com', value: loginEmail, onChange: (e) => setLoginEmail(e.target.value), autoComplete: 'email' })}
               {field('login-password', 'Password', Lock, { type: pwType, placeholder: 'Your password', value: loginPassword, onChange: (e) => setLoginPassword(e.target.value), autoComplete: 'current-password' }, true)}
-              <button type="button" onClick={() => switchMode('forgot')} className="-mt-1 self-end min-h-[48px] px-1 text-[15px] font-semibold text-neema-dark hover:underline">Forgot password?</button>
-              <SubmitBtn loading={isLoading} pendingText="Logging in…">Log in</SubmitBtn>
+              <button type="button" onClick={() => switchMode('forgot')} className="-mt-1 self-end min-h-[48px] px-1 text-[15px] font-semibold text-neema-dark hover:underline">{tr("Forgot password?")}</button>
+              <SubmitBtn loading={isLoading} pendingText="Logging in…">{tr("Log in")}</SubmitBtn>
             </form>
           ) : (
             <form noValidate onSubmit={handleSignup} className="flex flex-col gap-4">
               {field('signup-name', 'Full name', UserIcon, { type: 'text', placeholder: 'e.g. Amina Fouda', value: signupName, onChange: (e) => setSignupName(e.target.value), autoComplete: 'name', maxLength: 120 })}
               {field('signup-email', 'Email', Mail, { type: 'email', placeholder: 'you@example.com', value: signupEmail, onChange: (e) => setSignupEmail(e.target.value), autoComplete: 'email', maxLength: 254 })}
               {field('signup-password', 'Password', Lock, { type: pwType, placeholder: 'Create a password', value: signupPassword, onChange: (e) => setSignupPassword(e.target.value), autoComplete: 'new-password', minLength: 6 }, true)}
-              <p id="password-help" className="text-sm text-neema-muted-strong">Use at least 6 characters and a password you haven’t used elsewhere.</p>
+              <p id="password-help" className="text-sm text-neema-muted-strong">{tr("Use at least 6 characters and a password you haven’t used elsewhere.")}</p>
               <fieldset className="flex flex-col gap-4 rounded-2xl bg-neema-cream p-4">
-                <legend className="sr-only">Where you live</legend>
+                <legend className="sr-only">{tr("Where you live")}</legend>
                 <div className="flex items-start gap-2.5">
                   <span aria-hidden="true" className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-white text-neema-dark"><MapPin className="h-5 w-5" /></span>
-                  <p className="text-[15px] leading-[21px] text-neema-muted-strong"><span className="font-semibold text-neema-ink">Where do you live?</span> Neema suggests foods from your local markets and exercise that suits your climate.</p>
+                  <p className="text-[15px] leading-[21px] text-neema-muted-strong"><span className="font-semibold text-neema-ink">{tr("Where do you live?")}</span> {tr(" Neema suggests foods from your local markets and exercise that suits your climate.")}</p>
                 </div>
                 {select('signup-country', 'Country', Globe2, country, (v) => { setCountry(v); setRegion(''); }, COUNTRIES, 'Choose your country')}
                 {country === CAMEROON
@@ -228,25 +229,23 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
                   : field('signup-region', 'Region or state (optional)', MapIcon, { type: 'text', placeholder: 'e.g. Île-de-France', value: region, onChange: (e) => setRegion(e.target.value), maxLength: 60, required: false })}
                 {field('signup-city', 'Town and neighbourhood (optional)', Home, { type: 'text', placeholder: 'e.g. Bonamoussadi, Douala', value: city, onChange: (e) => setCity(e.target.value), autoComplete: 'address-level2', maxLength: 80, required: false })}
               </fieldset>
-              <SubmitBtn loading={isLoading} pendingText="Creating your account…">Create account</SubmitBtn>
+              <SubmitBtn loading={isLoading} pendingText="Creating your account…">{tr("Create account")}</SubmitBtn>
             </form>
           )}
         </section>
         </div>
 
         <div className="my-6 flex items-center gap-3 text-sm text-neema-muted-strong">
-          <span className="h-px flex-1 bg-neema-line" /> or <span className="h-px flex-1 bg-neema-line" />
+          <span className="h-px flex-1 bg-neema-line" /> {tr(" or ")}<span className="h-px flex-1 bg-neema-line" />
         </div>
         <button type="button" disabled={isLoading} onClick={handleGuestLogin}
           className="neema-press flex min-h-[52px] w-full items-center justify-center rounded-xl border border-neema-border bg-white px-4 font-semibold text-neema-ink transition-transform duration-150 active:scale-[0.98]">
-          Continue as guest
-        </button>
-        <p className="mt-2 text-center text-[15px] text-neema-muted-strong">As a guest, nothing is saved when you close Neema.</p>
+          {tr("Continue as guest")}</button>
+        <p className="mt-2 text-center text-[15px] text-neema-muted-strong">{tr("As a guest, nothing is saved when you close Neema.")}</p>
 
         <p className="mt-auto flex items-start justify-center gap-2 pt-8 text-center text-sm text-neema-muted-strong">
           <ShieldCheck className="mt-0.5 h-4 w-4 flex-none text-neema-success-ink" />
-          Your data stays private. Neema never sells it and shows no ads.
-        </p>
+          {tr("Your data stays private. Neema never sells it and shows no ads.")}</p>
         </div>
       </div>
     </div>
@@ -257,7 +256,7 @@ function SubmitBtn({ loading, children, pendingText }: { loading: boolean; child
   return (
     <Button type="submit" variant="ghost" disabled={loading}
       className="neema-shine mt-1 min-h-[56px] w-full whitespace-normal rounded-xl bg-neema-dark px-4 text-lg text-neema-cream shadow-neema-hero hover:bg-neema-dark hover:text-neema-cream disabled:opacity-60">
-      {loading ? <span role="status" className="flex items-center gap-2"><LoaderCircle aria-hidden="true" className="h-5 w-5 motion-safe:animate-spin" />{pendingText}</span> : children}
+      {tr(loading ? <span role="status" className="flex items-center gap-2"><LoaderCircle aria-hidden="true" className="h-5 w-5 motion-safe:animate-spin" />{tr(pendingText)}</span> : children)}
     </Button>
   );
 }

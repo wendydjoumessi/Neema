@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 /**
  * Animated exercise figures, drawn in SVG and moved with SMIL so they run smoothly on low-end phones
  * without any video download. Each exercise is a few key poses plus a timed program of phases
@@ -161,7 +162,7 @@ export const ExerciseFigure = forwardRef<SVGSVGElement, FigureProps>(function Ex
   const limb = { fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
 
   return (
-    <svg ref={ref} viewBox={def.view} role="img" aria-label={label} className={className}>
+    <svg ref={ref} viewBox={def.view} role="img" aria-label={tr(label)} className={className}>
       {/* props */}
       {def.prop === 'mat' && <rect x="20" y="110" width="168" height="7" rx="3.5" fill="#E9E6F0" />}
       {def.prop === 'floor' && (

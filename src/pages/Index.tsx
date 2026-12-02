@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppProvider } from '@/contexts/AppContext';
 import { MobileLayout } from '@/components/layout/MobileLayout';
@@ -288,10 +289,10 @@ function AppFlow() {
   if (currentScreen === 'error') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-neema-cream p-6 text-center font-sans text-neema-ink">
-        <h1 className="text-2xl font-bold">We couldn’t open your account</h1>
-        <p className="max-w-sm text-neema-muted-strong">Check your data or Wi-Fi connection, then try again.</p>
-        <button type="button" onClick={() => window.location.reload()} className="min-h-[56px] rounded-xl bg-neema-dark px-8 font-semibold text-white">Try again</button>
-        <button type="button" onClick={handleLogout} className="min-h-[48px] font-semibold text-neema-dark">Log out</button>
+        <h1 className="text-2xl font-bold">{tr("We couldn’t open your account")}</h1>
+        <p className="max-w-sm text-neema-muted-strong">{tr("Check your data or Wi-Fi connection, then try again.")}</p>
+        <button type="button" onClick={() => window.location.reload()} className="min-h-[56px] rounded-xl bg-neema-dark px-8 font-semibold text-white">{tr("Try again")}</button>
+        <button type="button" onClick={handleLogout} className="min-h-[48px] font-semibold text-neema-dark">{tr("Log out")}</button>
       </div>
     );
   }
