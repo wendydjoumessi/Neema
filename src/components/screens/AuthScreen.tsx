@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { Segmented } from '@/neema/ui';
 import { PregnantArt, SupportArt } from '@/neema/art';
 import { User } from '@/types/pregnancy';
-import { friendlyError, requestPasswordReset, signIn, signUp, type Journey } from '@/lib/account';
+import { friendlyError, requestPasswordReset, signInAs, signUp, type Journey } from '@/lib/account';
 import logo from '@/assets/logo.png';
 import { Button } from '@/components/ui/button';
 import { fieldErrors, signupSchema } from '@/lib/form-validation';
@@ -63,7 +63,7 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     run(async () => {
-      const user = await signIn(loginEmail, loginPassword);
+      const user = await signInAs(loginEmail, loginPassword, defaultRole);
       if (user) onSignedIn(user.id);
     });
   };
@@ -175,7 +175,7 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
           </header>
           <div className="relative mt-5 flex items-end gap-3">
             <div key={mode} className="neema-rise min-w-0 flex-1">
-              <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-neema-dark">{tr("Your account")}</div>
+              <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-neema-dark">{tr(defaultRole === 'mother' ? "Mother’s account" : "Support person’s account")}</div>
               <h1 className="font-sans mt-2 text-3xl font-bold leading-tight">{tr(mode === 'forgot' ? 'Reset your password' : isLogin ? 'Welcome back' : 'Create your account')}</h1>
               <p className="mt-2 text-lg text-neema-muted-strong">
                 {tr(defaultRole === 'mother' ? 'Your pregnancy and family care, in one place.' : 'Stay close and support the mother.')}

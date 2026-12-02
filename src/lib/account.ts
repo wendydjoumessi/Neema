@@ -27,6 +27,11 @@ const DAY = 86_400_000;
 
 /** Turn Supabase errors into short, plain messages for the sign-in screens. */
 export function friendlyError(error: unknown): string {
+  if (error instanceof WrongRoleError) {
+    return error.accountRole === 'mother'
+      ? 'This email belongs to a mother’s account. Go back and choose “I’m a mother” to log in. A support person needs their own account: tap Sign up.'
+      : 'This email belongs to a support person’s account. Go back and choose “I’m a support person” to log in. A mother needs her own account: tap Sign up.';
+  }
   const msg = (error as { message?: string })?.message ?? '';
   if (/invalid login credentials/i.test(msg)) return 'That email and password don’t match. Check them and try again.';
   if (/email not confirmed/i.test(msg)) return 'Please confirm your email first: open the link we sent you.';
@@ -64,6 +69,33 @@ export async function signIn(email: string, password: string) {
   const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
   if (error) throw error;
   return data.user;
+}
+
+/** Thrown when someone logs in through the wrong door ("I'm a mother" vs "I'm a support person"). */
+export class WrongRoleError extends Error {
+  constructor(public accountRole: Role) { super(`wrong-role:${accountRole}`); }
+}
+
+/** The role an account was created with: from its profile, or the sign-up details if the profile has none. */
+export async function accountRole(user: { id: string; user_metadata?: Record<string, unknown> }): Promise<Role | null> {
+  const { data } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+  const role = (data?.role ?? user.user_metadata?.role) as string | null | undefined;
+  return role === 'mother' || role === 'partner' ? role : null;
+}
+
+/**
+ * Log in only if the account was made for the role the person chose.
+ * A mother's account cannot open the support-person app, and the reverse.
+ */
+export async function signInAs(email: string, password: string, role: Role) {
+  const user = await signIn(email, password);
+  if (!user) return user;
+  const actual = await accountRole(user);
+  if (actual && actual !== role) {
+    await supabase.auth.signOut();
+    throw new WrongRoleError(actual);
+  }
+  return user;
 }
 
 /** People must sign in again once this long has passed since their last sign-in. */

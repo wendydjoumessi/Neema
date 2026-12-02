@@ -183,6 +183,41 @@ describe('accounts', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/don’t match/);
   });
 
+  const logInThrough = async (door: RegExp) => {
+    render(<Index />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start free' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    fireEvent.click(screen.getByRole('button', { name: door }));
+    if (door.source.includes('mother')) fireEvent.click(screen.getByRole('button', { name: /I’m pregnant/ }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'someone@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
+    fireEvent.click(within(screen.getByRole('button', { name: 'Log in', hidden: false }).closest('form')!).getByRole('button', { name: 'Log in' }));
+  };
+
+  it('turns a mother’s account away from the support-person log-in, and signs it out', async () => {
+    db.profiles.push({ id: 'u1', full_name: 'Amina', role: 'mother', journey: 'preg', language: 'en', discreet_mode: false, ...consented });
+    await logInThrough(/I’m a support person/);
+    expect(screen.getByText('Support person’s account')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/belongs to a mother’s account/);
+    expect(session).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
+  });
+
+  it('turns a support person’s account away from the mother log-in, and signs it out', async () => {
+    db.profiles.push({ id: 'u1', full_name: 'Paul', role: 'partner', journey: 'preg', language: 'en', discreet_mode: false, ...consented });
+    await logInThrough(/I’m a mother/);
+    expect(screen.getByText('Mother’s account')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/belongs to a support person’s account/);
+    expect(session).toBeNull();
+  });
+
+  it('lets a support person log in through their own door', async () => {
+    db.profiles.push({ id: 'u1', full_name: 'Paul', role: 'partner', journey: 'preg', language: 'en', discreet_mode: false, ...consented });
+    await logInThrough(/I’m a support person/);
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(session).not.toBeNull();
+  });
+
   it('lets a woman who is not pregnant go straight to family planning', async () => {
     session = { user: { id: 'u1', email: 'amina@example.com', last_sign_in_at: new Date().toISOString() } };
     db.profiles.push({ id: 'u1', full_name: 'Amina', role: 'mother', journey: 'preg', language: 'en', discreet_mode: false, ...consented });
