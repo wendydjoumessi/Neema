@@ -20,6 +20,22 @@ export const signupSchema = z.object({
   password: z.string().min(6, 'Use at least 6 characters for your password.'),
 }).and(locationSchema);
 
+/** The relationship a support person has to the mother. */
+export const RELATIONSHIPS = ['partner', 'mother', 'sister', 'friend', 'other'] as const;
+export type Relationship = (typeof RELATIONSHIPS)[number];
+
+/** Her invite code: 6 letters or numbers, spaces and dashes ignored. Empty is fine (they can add it later). */
+export const inviteCodeSchema = z.string().transform((v) => v.toUpperCase().replace(/[^A-Z0-9]/g, '')).refine((v) => v === '' || /^[A-HJ-NP-Z2-9]{6}$/.test(v), 'Enter the 6-character code she sent you.');
+
+/** Support-person sign-up: no location or pregnancy questions, just who they are and her code. */
+export const partnerSignupSchema = z.object({
+  name: z.string().trim().min(1, 'Enter your full name.').max(120, 'Use 120 characters or fewer.'),
+  relationship: z.enum(RELATIONSHIPS, { errorMap: () => ({ message: 'Choose how you are related to her.' }) }),
+  email: z.string().trim().min(1, 'Enter your email address.').email('Enter a valid email address.').max(254, 'Use 254 characters or fewer.'),
+  password: z.string().min(6, 'Use at least 6 characters for your password.'),
+  code: inviteCodeSchema,
+});
+
 const dateSchema = z.string().refine((value) => /^\d{4}-\d{2}-\d{2}$/.test(value) && isValid(parseISO(value)), 'Enter a valid date.');
 export const pregnancyDatingSchema = z.object({
   lastPeriodDate: z.union([z.literal(''), dateSchema.refine((value) => value <= format(new Date(), 'yyyy-MM-dd'), 'Your last period cannot start in the future.')]),

@@ -9,6 +9,10 @@ const db: Record<string, Row[]> = { profiles: [], medical_profiles: [], pregnanc
 const calls: { table: string; op: string; payload?: unknown }[] = [];
 let session: { user: { id: string; email: string; last_sign_in_at?: string } } | null = null;
 let signInError: { message: string } | null = null;
+let meta: Record<string, unknown> = {};
+const rpcCalls: { fn: string; args?: unknown }[] = [];
+let sharedView: Record<string, unknown> | null = null;
+let myLink: Record<string, unknown> | null = null;
 
 function query(table: string) {
   const filters: [string, unknown][] = [];
@@ -61,13 +65,28 @@ vi.mock('@/integrations/supabase/client', () => ({
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
       signInWithPassword: ({ email }: { email: string }) => {
         if (signInError) return Promise.resolve({ data: { user: null, session: null }, error: signInError });
-        session = { user: { id: 'u1', email, last_sign_in_at: new Date().toISOString() } };
+        session = { user: { id: 'u1', email, last_sign_in_at: new Date().toISOString(), user_metadata: meta } as never };
         return Promise.resolve({ data: { user: session.user, session }, error: null });
       },
       signUp: (args: unknown) => { signUps.push(args); return Promise.resolve({ data: { user: { id: 'u2' }, session: null }, error: null }); },
       signOut: () => { session = null; return Promise.resolve({ error: null }); },
       resetPasswordForEmail: () => Promise.resolve({ error: null }),
-      updateUser: () => Promise.resolve({ error: null }),
+      updateUser: (u: { data?: Record<string, unknown> }) => { if (u?.data) meta = { ...meta, ...u.data }; return Promise.resolve({ error: null }); },
+    },
+    rpc: (fn: string, args?: Record<string, unknown>) => {
+      rpcCalls.push({ fn, args });
+      if (fn === 'partner_shared_view') return Promise.resolve({ data: sharedView ? [sharedView] : [], error: null });
+      if (fn === 'my_partner_link') return Promise.resolve({ data: myLink ? [myLink] : [], error: null });
+      if (fn === 'create_partner_invite') {
+        myLink = { code: 'K7P4MX', expires_at: new Date(Date.now() + 7 * 86400000).toISOString(), accepted_at: null, partner_first_name: '', relationship: null };
+        return Promise.resolve({ data: [{ code: 'K7P4MX', expires_at: myLink.expires_at }], error: null });
+      }
+      if (fn === 'redeem_partner_invite') {
+        if (args?.p_code !== 'K7P4MX') return Promise.resolve({ data: null, error: { message: 'invalid_code' } });
+        sharedView = { mother_first_name: 'Amina', journey: 'preg', sharing: true, due_date: new Date(Date.now() + 112 * 86400000).toISOString().slice(0, 10), doctor_due_date: null, status: 'active', outcome_date: null, baby_nickname: null, relationship: args?.p_relationship, linked_at: new Date().toISOString() };
+        return Promise.resolve({ data: null, error: null });
+      }
+      return Promise.resolve({ data: null, error: null });
     },
     functions: { invoke: () => Promise.resolve({ error: null }) },
   },
@@ -85,6 +104,10 @@ beforeEach(() => {
   signUps.length = 0;
   session = null;
   signInError = null;
+  meta = {};
+  rpcCalls.length = 0;
+  sharedView = null;
+  myLink = null;
   window.localStorage.clear();
   Element.prototype.scrollTo = vi.fn();
   Element.prototype.scrollIntoView = vi.fn();
@@ -181,6 +204,100 @@ describe('accounts', () => {
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrongpass' } });
     fireEvent.click(within(screen.getByRole('button', { name: 'Log in', hidden: false }).closest('form')!).getByRole('button', { name: 'Log in' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/don’t match/);
+  });
+
+  const logInThrough = async (door: RegExp) => {
+    render(<Index />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start free' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    fireEvent.click(screen.getByRole('button', { name: door }));
+    if (door.source.includes('mother')) fireEvent.click(screen.getByRole('button', { name: /I’m pregnant/ }));
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'someone@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
+    fireEvent.click(within(screen.getByRole('button', { name: 'Log in', hidden: false }).closest('form')!).getByRole('button', { name: 'Log in' }));
+  };
+
+  it('turns a mother’s account away from the support-person log-in, and signs it out', async () => {
+    db.profiles.push({ id: 'u1', full_name: 'Amina', role: 'mother', journey: 'preg', language: 'en', discreet_mode: false, ...consented });
+    await logInThrough(/I’m a support person/);
+    expect(screen.getByText('Support person’s account')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/belongs to a mother’s account/);
+    expect(session).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument();
+  });
+
+  it('turns a support person’s account away from the mother log-in, and signs it out', async () => {
+    db.profiles.push({ id: 'u1', full_name: 'Paul', role: 'partner', journey: 'preg', language: 'en', discreet_mode: false, ...consented });
+    await logInThrough(/I’m a mother/);
+    expect(screen.getByText('Mother’s account')).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(/belongs to a support person’s account/);
+    expect(session).toBeNull();
+  });
+
+  it('lets a support person log in through their own door', async () => {
+    db.profiles.push({ id: 'u1', full_name: 'Paul', role: 'partner', journey: 'preg', language: 'en', discreet_mode: false, ...consented });
+    await logInThrough(/I’m a support person/);
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(session).not.toBeNull();
+  });
+
+  it('gives a support person their own short sign-up form, with her code instead of location questions', async () => {
+    render(<Index />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start free' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    fireEvent.click(screen.getByRole('button', { name: /I’m a support person/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Sign up' }));
+    expect(screen.getByRole('heading', { name: 'Join her on Neema' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Country')).not.toBeInTheDocument();
+    expect(screen.queryByText('Where do you live?')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Your full name'), { target: { value: 'Paul Fouda' } });
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'paul@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
+    fireEvent.change(screen.getByLabelText('Her invite code (optional)'), { target: { value: 'k7p-4mx' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create my support account' }));
+    expect(await screen.findByText('Choose how you are related to her.')).toBeInTheDocument();
+    expect(signUps).toHaveLength(0);
+    fireEvent.click(screen.getByRole('radio', { name: 'Husband or partner' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create my support account' }));
+    await waitFor(() => expect(signUps).toHaveLength(1));
+    const data = (signUps[0] as { options: { data: Record<string, unknown> } }).options.data;
+    expect(data).toMatchObject({ full_name: 'Paul Fouda', role: 'partner', relationship: 'partner', invite_code: 'K7P4MX' });
+    expect(data).not.toHaveProperty('country');
+  });
+
+  it('asks a linked-up support person for her code, then shows her real pregnancy', async () => {
+    db.profiles.push({ id: 'u1', full_name: 'Paul Fouda', role: 'partner', journey: 'preg', language: 'en', discreet_mode: false, ...consented });
+    meta = { relationship: 'partner' };
+    await logInThrough(/I’m a support person/);
+    expect(await screen.findByRole('heading', { name: 'Welcome, Paul' })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Her invite code'), { target: { value: 'ZZZZZZ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Link with her' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/didn’t work/);
+    fireEvent.change(screen.getByLabelText('Her invite code'), { target: { value: 'k7p4mx' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Link with her' }));
+    expect(await screen.findByText(/Supporting Amina · week 24 of 40/)).toBeInTheDocument();
+    expect(rpcCalls.find((c) => c.fn === 'redeem_partner_invite' && (c.args as { p_code: string }).p_code === 'K7P4MX')).toMatchObject({ args: { p_relationship: 'partner' } });
+    expect(screen.queryByText(/sample information/)).not.toBeInTheDocument();
+  });
+
+  it('uses the code a support person gave at sign-up on their first log-in', async () => {
+    db.profiles.push({ id: 'u1', full_name: 'Paul Fouda', role: 'partner', journey: 'preg', language: 'en', discreet_mode: false, ...consented });
+    meta = { relationship: 'sister', invite_code: 'K7P4MX' };
+    await logInThrough(/I’m a support person/);
+    expect(await screen.findByText(/Supporting Amina/)).toBeInTheDocument();
+    expect(meta.invite_code).toBeNull();
+  });
+
+  it('lets a mother create an invite code from her profile', async () => {
+    session = { user: { id: 'u1', email: 'amina@example.com', last_sign_in_at: new Date().toISOString() } };
+    db.profiles.push({ id: 'u1', full_name: 'Amina Nkeng', role: 'mother', language: 'en', journey: 'preg', discreet_mode: false, ...consented });
+    db.pregnancies.push({ id: 'p1', user_id: 'u1', status: 'active', due_date: iso(new Date(Date.now() + 112 * 86400000)), doctor_due_date: null });
+    render(<Index />);
+    await screen.findByText('Week 24');
+    fireEvent.click(screen.getByRole('button', { name: 'Open profile and settings' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Create my invite code' }));
+    expect(await screen.findByText('K7P4MX')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send the code' })).toBeInTheDocument();
   });
 
   it('lets a woman who is not pregnant go straight to family planning', async () => {

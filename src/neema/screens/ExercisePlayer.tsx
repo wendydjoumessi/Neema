@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { X, Pause, Play, SkipForward, Square, Volume2, VolumeX, Check, RotateCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -70,7 +71,7 @@ export function ExercisePlayer({ queue, start = 0, csection, onClose }: { queue:
   const say = useCallback((text: string) => {
     if (!voice || !canSpeak) return;
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
+    const u = new SpeechSynthesisUtterance(tr(text));
     u.lang = s.lang === 'fr' ? 'fr-FR' : 'en-GB';
     u.rate = 0.95;
     window.speechSynthesis.speak(u);
@@ -107,16 +108,16 @@ export function ExercisePlayer({ queue, start = 0, csection, onClose }: { queue:
   const breathIn = prog.guide === 'breath' && pos.phase.pose === 1;
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={`Exercise: ${move.name}`} className="fixed inset-0 z-50 bg-neema-ink/40">
+    <div role="dialog" aria-modal="true" aria-label={tr(`Exercise: ${move.name}`)} className="fixed inset-0 z-50 bg-neema-ink/40">
       <div className="mx-auto flex h-full max-w-md flex-col bg-neema-cream">
         <header className="flex flex-none items-center justify-between gap-2 px-4 py-3">
-          <button type="button" onClick={onClose} aria-label="Close exercise" className="flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm"><X className="h-6 w-6" /></button>
+          <button type="button" onClick={onClose} aria-label={tr("Close exercise")} className="flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm"><X className="h-6 w-6" /></button>
           <div className="flex min-w-0 flex-col items-center text-center">
-            <span className="truncate text-lg font-semibold leading-6">{move.name}</span>
-            {queue.length > 1 && <span className="text-[13px] font-semibold leading-[18px] text-neema-muted-strong">Exercise {index + 1} of {queue.length}</span>}
+            <span className="truncate text-lg font-semibold leading-6">{tr(move.name)}</span>
+            {queue.length > 1 && <span className="text-[13px] font-semibold leading-[18px] text-neema-muted-strong">{tr("Exercise ")}{index + 1} {tr(" of ")}{queue.length}</span>}
           </div>
           {canSpeak ? (
-            <button type="button" onClick={() => setVoice(!voice)} aria-pressed={voice} aria-label={voice ? 'Turn voice coach off' : 'Turn voice coach on'}
+            <button type="button" onClick={() => setVoice(!voice)} aria-pressed={voice} aria-label={tr(voice ? 'Turn voice coach off' : 'Turn voice coach on')}
               className={cn('flex h-12 w-12 items-center justify-center rounded-full shadow-sm', voice ? 'bg-neema-dark text-white' : 'bg-white')}>
               {voice ? <Volume2 className="h-6 w-6" /> : <VolumeX className="h-6 w-6" />}
             </button>
@@ -140,7 +141,7 @@ export function ExercisePlayer({ queue, start = 0, csection, onClose }: { queue:
               ref={svgRef}
               program={prog}
               staticPose={reduced ? pos.phase.pose : undefined}
-              label={`${move.name}: ${pos.phase.label}`}
+              label={`${tr(move.name)}: ${tr(pos.phase.label)}`}
               className="relative h-full w-full"
             />
           </div>
@@ -148,8 +149,8 @@ export function ExercisePlayer({ queue, start = 0, csection, onClose }: { queue:
           {complete ? (
             <div role="status" className="flex flex-col items-center gap-2 text-center">
               <span className="flex h-16 w-16 animate-[neema-pop_400ms_ease-out] items-center justify-center rounded-full bg-neema-success text-white"><Check className="h-9 w-9" /></span>
-              <span className="text-2xl font-bold leading-8">Well done!</span>
-              <span className="text-neema-muted-strong">{move.name} is ticked for today.</span>
+              <span className="text-2xl font-bold leading-8">{tr("Well done!")}</span>
+              <span className="text-neema-muted-strong">{tr(move.name)} {tr(" is ticked for today.")}</span>
             </div>
           ) : (
             <>
@@ -159,13 +160,13 @@ export function ExercisePlayer({ queue, start = 0, csection, onClose }: { queue:
                   <circle cx="66" cy="66" r={R} fill="none" stroke="#2B9348" strokeWidth="10" strokeLinecap="round"
                     strokeDasharray={C} strokeDashoffset={C * (1 - frac)} style={{ transition: 'stroke-dashoffset 200ms linear' }} />
                 </svg>
-                <span className="absolute inset-0 flex items-center justify-center text-4xl font-bold tabular-nums">{big}</span>
+                <span className="absolute inset-0 flex items-center justify-center text-4xl font-bold tabular-nums">{tr(big)}</span>
               </div>
               <div className="flex flex-col items-center text-center" aria-live="polite">
-                <span className="text-2xl font-bold leading-8 text-neema-dark">{pos.phase.label}</span>
-                <span className="font-semibold text-neema-muted-strong">{prog.minutes ? `${prog.minutes} minutes` : `Rep ${pos.rep} of ${pos.reps}`}</span>
+                <span className="text-2xl font-bold leading-8 text-neema-dark">{tr(pos.phase.label)}</span>
+                <span className="font-semibold text-neema-muted-strong">{tr(prog.minutes ? `${prog.minutes} minutes` : `Rep ${pos.rep} of ${pos.reps}`)}</span>
               </div>
-              {csection && move.csNote && <p className="rounded-xl bg-neema-ochre-soft px-3.5 py-2 text-center text-[15px] leading-[22px] text-neema-ochre-ink">{move.csNote}</p>}
+              {csection && move.csNote && <p className="rounded-xl bg-neema-ochre-soft px-3.5 py-2 text-center text-[15px] leading-[22px] text-neema-ochre-ink">{tr(move.csNote)}</p>}
             </>
           )}
         </div>
@@ -174,21 +175,20 @@ export function ExercisePlayer({ queue, start = 0, csection, onClose }: { queue:
           {complete ? (
             <>
               <button type="button" onClick={() => goTo(index)} className="flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl border border-neema-border bg-white font-semibold">
-                <RotateCcw className="h-5 w-5" /> Again
-              </button>
+                <RotateCcw className="h-5 w-5" /> {tr(" Again")}</button>
               <button type="button" onClick={next ?? onClose} className="flex min-h-[56px] flex-[2] items-center justify-center gap-2 rounded-2xl bg-neema-dark text-lg font-semibold text-white">
-                {next ? <>Next: {queue[index + 1].name}</> : 'Finish'}
+                {tr(next ? <>{tr("Next: ")}{tr(queue[index + 1].name)}</> : 'Finish')}
               </button>
             </>
           ) : (
             <>
-              <button type="button" onClick={() => setRunning(!running)} aria-label={running ? 'Pause' : 'Resume'}
+              <button type="button" onClick={() => setRunning(!running)} aria-label={tr(running ? 'Pause' : 'Resume')}
                 className="flex min-h-[56px] flex-[2] items-center justify-center gap-2 rounded-2xl bg-neema-dark text-lg font-semibold text-white">
-                {running ? <><Pause className="h-6 w-6" /> Pause</> : <><Play className="h-6 w-6" /> Resume</>}
+                {running ? <><Pause className="h-6 w-6" /> {tr(" Pause")}</> : <><Play className="h-6 w-6" /> {tr(" Resume")}</>}
               </button>
-              <button type="button" onClick={() => (next ? goTo(index + 1) : onClose())} aria-label={next ? 'Skip to next exercise' : 'Stop'}
+              <button type="button" onClick={() => (next ? goTo(index + 1) : onClose())} aria-label={tr(next ? 'Skip to next exercise' : 'Stop')}
                 className="flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-2xl border border-neema-border bg-white font-semibold">
-                {next ? <SkipForward className="h-5 w-5" /> : <Square className="h-5 w-5" />} {next ? 'Skip' : 'Stop'}
+                {next ? <SkipForward className="h-5 w-5" /> : <Square className="h-5 w-5" />} {tr(next ? 'Skip' : 'Stop')}
               </button>
             </>
           )}

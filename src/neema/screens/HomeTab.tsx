@@ -1,3 +1,4 @@
+import { locale, tr } from '@/i18n';
 import { ReactNode } from 'react';
 import {
   MessageCircle, Leaf, ShoppingBag, Activity, Droplet, ChevronRight, Ruler, CalendarHeart, ListChecks,
@@ -28,12 +29,12 @@ function Hero({ children, art }: { children: ReactNode; art?: ReactNode }) {
     <section className="relative flex flex-col gap-3 overflow-hidden rounded-[28px] bg-gradient-to-br from-neema-primary to-neema-dark p-5 text-white shadow-neema-hero">
       <div aria-hidden="true" className="absolute -right-12 -top-16 h-44 w-44 rounded-full bg-white/10" />
       <div aria-hidden="true" className="absolute -bottom-20 -left-10 h-40 w-40 rounded-full bg-neema-ochre/20" />
-      {art ? (
+      {tr(art ? (
         <div className="relative flex items-center gap-3">
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">{children}</div>
-          <div className="flex-none">{art}</div>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">{tr(children)}</div>
+          <div className="flex-none">{tr(art)}</div>
         </div>
-      ) : children}
+      ) : children)}
     </section>
   );
 }
@@ -43,26 +44,26 @@ function HeroBox({ Icon, tint, children }: { Icon: typeof Leaf; tint: string; ch
   return (
     <div className="relative flex items-center gap-3 rounded-2xl bg-white px-3.5 py-2.5 text-neema-ink">
       <span aria-hidden="true" className={cn('flex h-10 w-10 flex-none items-center justify-center rounded-full', tint)}><Icon className="h-5 w-5" /></span>
-      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+      <div className="flex min-w-0 flex-1 flex-col">{tr(children)}</div>
     </div>
   );
 }
 
 function Eyebrow({ children }: { children: ReactNode }) {
-  return <span className="relative text-[13px] font-bold uppercase leading-[18px] tracking-[0.08em] text-white/90">{children}</span>;
+  return <span className="relative text-[13px] font-bold uppercase leading-[18px] tracking-[0.08em] text-white/90">{tr(children)}</span>;
 }
 
 /** Quick actions in one sideways row instead of a tall grid. */
 function QuickRow({ items }: { items: Quick[] }) {
   return (
-    <section aria-label="Quick actions">
+    <section aria-label={tr("Quick actions")}>
       <HScroll>
         {items.map(({ label, sub, Icon, bg, ink, onClick }) => (
           <button key={label} type="button" onClick={onClick} className={cn('neema-press flex min-h-[112px] w-[140px] flex-none flex-col items-start justify-between gap-2 rounded-3xl p-3.5 text-left', bg)}>
             <span className={cn('flex h-11 w-11 items-center justify-center rounded-2xl bg-white shadow-sm', ink)}><Icon className="h-6 w-6" /></span>
             <span className="flex flex-col">
-              <span className="font-bold leading-5">{label}</span>
-              <span className="text-[13px] font-medium leading-[18px] text-neema-muted-strong">{sub}</span>
+              <span className="font-bold leading-5">{tr(label)}</span>
+              <span className="text-[13px] font-medium leading-[18px] text-neema-muted-strong">{tr(sub)}</span>
             </span>
           </button>
         ))}
@@ -75,7 +76,7 @@ function Row({ Icon, ink, onClick, children }: { Icon: typeof Leaf; ink: string;
   return (
     <button type="button" onClick={onClick} className="neema-press flex min-h-[60px] items-center gap-3 rounded-2xl bg-neema-cream px-3 py-2 text-left">
       <span aria-hidden="true" className={cn('flex h-10 w-10 flex-none items-center justify-center rounded-2xl bg-white', ink)}><Icon className="h-5 w-5" /></span>
-      <span className="flex min-w-0 flex-1 flex-col">{children}</span>
+      <span className="flex min-w-0 flex-1 flex-col">{tr(children)}</span>
       <ChevronRight className="h-5 w-5 flex-none text-neema-muted" />
     </button>
   );
@@ -85,7 +86,7 @@ function TickRow({ on, onToggle, label, sub }: { on: boolean; onToggle: () => vo
   return (
     <button type="button" aria-pressed={on} onClick={onToggle} className={cn('neema-press flex min-h-[60px] items-center gap-3 rounded-2xl px-3 py-2 text-left transition-colors', on ? 'bg-neema-success-soft' : 'bg-neema-cream')}>
       <CheckBox on={on} />
-      <span className="flex flex-1 flex-col"><span className="font-semibold">{label}</span><span className="text-sm leading-5 text-neema-muted-strong">{sub}</span></span>
+      <span className="flex flex-1 flex-col"><span className="font-semibold">{tr(label)}</span><span className="text-sm leading-5 text-neema-muted-strong">{tr(sub)}</span></span>
     </button>
   );
 }
@@ -96,11 +97,11 @@ function WaterRow() {
   const total = waterTarget(s.journey);
   const inline = s.journey === 'avoid';
   return (
-    <button type="button" aria-label={inline ? `Add a cup of water. ${s.water} of ${total} cups today` : undefined}
+    <button type="button" aria-label={tr(inline ? `Add a cup of water. ${s.water} of ${total} cups today` : undefined)}
       onClick={() => { if (inline) { s.setWater(Math.min(total, s.water + 1)); return; } s.setDietView('day'); s.setTab('diet'); }} className="neema-press flex min-h-[60px] items-center gap-3 rounded-2xl bg-neema-cream px-3 py-2.5 text-left">
       <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-2xl bg-white text-neema-water"><Droplet className="h-5 w-5" /></span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span>Water today: <span className="font-bold">{s.water} of {total} cups</span></span>
+        <span>{tr("Water today: ")}<span className="font-bold">{s.water} {tr(" of ")}{total} {tr(" cups")}</span></span>
         <WaterDrops value={s.water} total={total} />
       </span>
       {inline
@@ -113,8 +114,8 @@ function WaterRow() {
 function TodayCard({ children }: { children: ReactNode }) {
   return (
     <Card className="flex flex-col gap-2.5 rounded-[24px] px-4 py-4">
-      <H2 className="px-1">Today</H2>
-      {children}
+      <H2 className="px-1">{tr("Today")}</H2>
+      {tr(children)}
     </Card>
   );
 }
@@ -158,17 +159,17 @@ function PregnantHome({ pregnancy }: { pregnancy: PregnancyData }) {
             <span className="neema-float block h-[76px] w-[76px]"><BabyArt className="h-full w-full" /></span>
           </ProgressRing>
         )}>
-          <Eyebrow>Trimester {pregnancy.trimester} · week {week} of 40</Eyebrow>
-          <h1 className="text-4xl font-bold leading-[44px]">Week {week}</h1>
-          <span className="text-[15px] leading-[21px] text-white/90">{daysToGo} days to go · due {fmtDate(new Date(pregnancy.dueDate))}</span>
+          <Eyebrow>{tr("Trimester ")}{pregnancy.trimester} {tr(" · week ")}{week} {tr(" of 40")}</Eyebrow>
+          <h1 className="text-4xl font-bold leading-[44px]">{tr("Week ")}{week}</h1>
+          <span className="text-[15px] leading-[21px] text-white/90">{daysToGo} {tr(" days to go · due ")}{tr(fmtDate(new Date(pregnancy.dueDate)))}</span>
         </Hero>
       </Reveal>
       <Reveal i={2}>
         <div className="flex items-center gap-3 rounded-3xl bg-neema-ochre-soft px-4 py-3">
           <span aria-hidden="true" className="flex h-11 w-11 flex-none items-center justify-center rounded-2xl bg-white text-neema-ochre-ink"><Ruler className="h-5 w-5" /></span>
           <span className="flex min-w-0 flex-col">
-            <span className="font-semibold leading-5">About the size of {size.size}</span>
-            <span className="text-[15px] leading-[21px] text-neema-muted-strong">Around {size.length}{size.weight ? ` and ${size.weight}` : ''}</span>
+            <span className="font-semibold leading-5">{tr("About the size of ")}{tr(size.size)}</span>
+            <span className="text-[15px] leading-[21px] text-neema-muted-strong">{tr("Around ")}{tr(size.length)}{tr(size.weight ? ` and ${size.weight}` : '')}</span>
           </span>
         </div>
       </Reveal>
@@ -184,12 +185,12 @@ function PregnantHome({ pregnancy }: { pregnancy: PregnancyData }) {
         <TodayCard>
           <WaterRow />
           <Row Icon={Leaf} ink="text-neema-success-ink" onClick={() => s.setTab('diet')}>
-            <span className="text-[13px] font-semibold leading-[18px] text-neema-success-ink">THIS WEEK’S DIET TIP</span>
-            <span className="font-semibold leading-5">Folong with groundnuts: iron, folate and protein in one pot</span>
+            <span className="text-[13px] font-semibold leading-[18px] text-neema-success-ink">{tr("THIS WEEK’S DIET TIP")}</span>
+            <span className="font-semibold leading-5">{tr("Folong with groundnuts: iron, folate and protein in one pot")}</span>
           </Row>
           <Row Icon={Sparkles} ink="text-[#4A3F6B]" onClick={() => s.openBody('skin')}>
-            <span className="font-semibold leading-5">Skin changes & safe products</span>
-            <span className="text-sm leading-5 text-neema-muted-strong">Stretch marks, dark patches, ingredient checker</span>
+            <span className="font-semibold leading-5">{tr("Skin changes & safe products")}</span>
+            <span className="text-sm leading-5 text-neema-muted-strong">{tr("Stretch marks, dark patches, ingredient checker")}</span>
           </Row>
         </TodayCard>
       </Reveal>
@@ -233,22 +234,22 @@ function AfterBirthHome({ pregnancy }: { pregnancy: PregnancyData }) {
       <Reveal i={0}><StoryRow stories={stories} /></Reveal>
       <Reveal i={1}>
         <Hero art={<span className="neema-float block h-[96px] w-[96px] rounded-full bg-white/90 p-1"><MotherBabyArt className="h-full w-full" /></span>}>
-          <Eyebrow>After birth{birth ? ` · born ${fmtShort(birth)}` : ''}</Eyebrow>
-          <h1 className="text-[32px] font-bold leading-10">{title}</h1>
-          {pregnancy.babyName && <span className="font-semibold">With {pregnancy.babyName}</span>}
+          <Eyebrow>{tr("After birth")}{tr(birth ? ` · born ${fmtShort(birth)}` : '')}</Eyebrow>
+          <h1 className="text-[32px] font-bold leading-10">{tr(title)}</h1>
+          {pregnancy.babyName && <span className="font-semibold">{tr("With ")}{tr(pregnancy.babyName)}</span>}
         </Hero>
       </Reveal>
       {(check || vaccine) && (
         <Reveal i={2}>
           {check ? (
             <HeroBox Icon={Stethoscope} tint="bg-neema-success-soft text-neema-success-ink">
-              <span className="font-semibold leading-5">{check.label}: by {fmtShort(check.date)}</span>
-              <span className="text-[15px] leading-[21px] text-neema-muted-strong">{check.text}</span>
+              <span className="font-semibold leading-5">{tr(check.label)}{tr(": by ")}{tr(fmtShort(check.date))}</span>
+              <span className="text-[15px] leading-[21px] text-neema-muted-strong">{tr(check.text)}</span>
             </HeroBox>
           ) : vaccine && (
             <HeroBox Icon={Syringe} tint="bg-neema-success-soft text-neema-success-ink">
-              <span className="font-semibold leading-5">Baby’s {vaccine.label} vaccines: {fmtShort(vaccine.date)}</span>
-              <span className="text-[15px] leading-[21px] text-neema-muted-strong">Bring baby’s vaccination card.</span>
+              <span className="font-semibold leading-5">{tr("Baby’s ")}{tr(vaccine.label)} {tr(" vaccines: ")}{tr(fmtShort(vaccine.date))}</span>
+              <span className="text-[15px] leading-[21px] text-neema-muted-strong">{tr("Bring baby’s vaccination card.")}</span>
             </HeroBox>
           )}
         </Reveal>
@@ -256,22 +257,22 @@ function AfterBirthHome({ pregnancy }: { pregnancy: PregnancyData }) {
       <Reveal i={3}>
         <section aria-labelledby="body-card" className="flex flex-col gap-3 rounded-[24px] bg-white p-4 shadow-neema-card">
           <div className="px-1">
-            <h2 id="body-card" className="text-xl font-semibold leading-7">Your body after birth</h2>
-            <p className="text-[15px] leading-[21px] text-neema-muted-strong">Getting your tummy back safely, stretch marks and skin care, without harmful products.</p>
+            <h2 id="body-card" className="text-xl font-semibold leading-7">{tr("Your body after birth")}</h2>
+            <p className="text-[15px] leading-[21px] text-neema-muted-strong">{tr("Getting your tummy back safely, stretch marks and skin care, without harmful products.")}</p>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
             <button type="button" onClick={() => s.openBody('activity')} className="neema-press flex min-h-[132px] flex-col items-start justify-between gap-1 overflow-hidden rounded-3xl bg-neema-success-soft p-3 text-left">
               <span className="h-14 w-14"><MotherBabyArt className="h-full w-full" /></span>
               <span className="flex flex-col">
-                <span className="font-semibold leading-5">Tummy & exercise</span>
-                <span className="text-[13px] font-medium leading-[18px] text-neema-success-ink">{s.bodyPlan.checked ? 'Building strength' : 'Gentle start'}</span>
+                <span className="font-semibold leading-5">{tr("Tummy & exercise")}</span>
+                <span className="text-[13px] font-medium leading-[18px] text-neema-success-ink">{tr(s.bodyPlan.checked ? 'Building strength' : 'Gentle start')}</span>
               </span>
             </button>
             <button type="button" onClick={() => s.openBody('skin')} className="neema-press flex min-h-[132px] flex-col items-start justify-between gap-1 overflow-hidden rounded-3xl bg-neema-ochre-soft p-3 text-left">
               <span className="h-14 w-14"><GlowArt className="h-full w-full" /></span>
               <span className="flex flex-col">
-                <span className="font-semibold leading-5">Stretch marks & skin</span>
-                <span className="text-[13px] font-medium leading-[18px] text-neema-ochre-ink">What really helps</span>
+                <span className="font-semibold leading-5">{tr("Stretch marks & skin")}</span>
+                <span className="text-[13px] font-medium leading-[18px] text-neema-ochre-ink">{tr("What really helps")}</span>
               </span>
             </button>
           </div>
@@ -293,9 +294,9 @@ function AfterBirthHome({ pregnancy }: { pregnancy: PregnancyData }) {
                 <span className="text-lg font-bold leading-5" aria-live="polite">{feeds.count}</span>
               </ProgressRing>
               <span className="flex flex-1 flex-col">
-                <span>Feeds today: <span className="font-bold">{feeds.count}</span></span>
+                <span>{tr("Feeds today: ")}<span className="font-bold">{feeds.count}</span></span>
                 <span className="text-sm leading-5 text-neema-muted-strong">
-                  {feeds.last ? `Last feed ended on the ${feeds.last}. Start on the ${feeds.last === 'left' ? 'right' : 'left'} next time.` : 'Tap the side you fed on.'}
+                  {tr(feeds.last ? `Last feed ended on the ${feeds.last}. Start on the ${feeds.last === 'left' ? 'right' : 'left'} next time.` : 'Tap the side you fed on.')}
                 </span>
               </span>
             </div>
@@ -305,8 +306,7 @@ function AfterBirthHome({ pregnancy }: { pregnancy: PregnancyData }) {
                 return (
                   <button key={side} type="button" onClick={() => addFeed(side)}
                     className={cn('neema-press relative flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border-2 bg-white font-semibold', next ? 'border-neema-primary text-neema-dark' : 'border-transparent')}>
-                    <Baby className="h-5 w-5" /> + {side === 'left' ? 'Left' : 'Right'} breast
-                    {next && <span className="absolute -top-2 right-2 rounded-full bg-neema-primary px-2 text-[13px] font-semibold leading-5 text-white">Next</span>}
+                    <Baby className="h-5 w-5" /> + {tr(side === 'left' ? 'Left breast' : 'Right breast')}{next && <span className="absolute -top-2 right-2 rounded-full bg-neema-primary px-2 text-[13px] font-semibold leading-5 text-white">{tr("Next")}</span>}
                   </button>
                 );
               })}
@@ -314,28 +314,27 @@ function AfterBirthHome({ pregnancy }: { pregnancy: PregnancyData }) {
           </div>
           <WaterRow />
           <div className="flex flex-col gap-2.5 rounded-2xl bg-neema-cream p-3">
-            <span className="font-semibold">How are you feeling today?</span>
-            <div role="radiogroup" aria-label="How are you feeling today?" className="grid grid-cols-4 gap-1.5">
+            <span className="font-semibold">{tr("How are you feeling today?")}</span>
+            <div role="radiogroup" aria-label={tr("How are you feeling today?")} className="grid grid-cols-4 gap-1.5">
               {MOODS.map((m) => (
                 <button key={m.id} type="button" role="radio" aria-checked={mood === m.id} onClick={() => s.setMood({ ...s.mood, [today]: m.id })}
                   className={cn('neema-press flex min-h-[80px] flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 text-[13px] font-semibold leading-[18px] transition-colors',
                     mood === m.id ? 'border-neema-dark bg-neema-primary-soft text-neema-dark' : 'border-transparent bg-white')}>
                   <MoodFace mood={m.id} className={cn('h-10 w-10 transition-transform', mood === m.id && 'scale-110')} />
-                  {m.label}
+                  {tr(m.label)}
                 </button>
               ))}
             </div>
             {mood && (
               <p className="neema-rise text-[15px] leading-[22px]">
-                {mood === 'good' ? 'Lovely. Keep resting when baby sleeps.'
+                {tr(mood === 'good' ? 'Lovely. Keep resting when baby sleeps.'
                   : mood === 'ok' ? 'Thank you for checking in. Small rests and help from family make a real difference.'
-                    : 'Many mothers feel low or tearful in the first two weeks. If it lasts longer than two weeks, or you feel hopeless, talk to a health worker. You are not alone.'}
+                    : 'Many mothers feel low or tearful in the first two weeks. If it lasts longer than two weeks, or you feel hopeless, talk to a health worker. You are not alone.')}
               </p>
             )}
             {(mood === 'low' || mood === 'hard') && (
               <button type="button" onClick={() => s.openSos()} className="neema-press flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-neema-ink font-semibold text-white">
-                <HeartHandshake className="h-5 w-5" /> Talk to someone now
-              </button>
+                <HeartHandshake className="h-5 w-5" /> {tr(" Talk to someone now")}</button>
             )}
           </div>
         </TodayCard>
@@ -361,7 +360,7 @@ function LastPeriodBox() {
   const s = useNeema();
   return (
     <div className="relative flex flex-col gap-1.5 text-neema-ink">
-      <label htmlFor="home-lmp" className="font-semibold">First day of my last period</label>
+      <label htmlFor="home-lmp" className="font-semibold">{tr("First day of my last period")}</label>
       <input id="home-lmp" type="date" max={todayIso()} value={s.lastPeriod} onChange={(e) => s.setLastPeriod(e.target.value)}
         className="h-[52px] rounded-xl border border-neema-border bg-white px-3.5 text-base" />
     </div>
@@ -385,21 +384,21 @@ function TryingHome() {
       <Reveal i={1}>
         {c && head ? (
           <Hero art={(
-            <span role="img" aria-label={`Day ${c.cycleDay} of a ${s.cycleLen}-day cycle`}>
+            <span role="img" aria-label={tr(`Day ${c.cycleDay} of a ${s.cycleLen}-day cycle`)}>
               <CycleWheel cycleLen={s.cycleLen} periodLen={s.periodLen} day={c.cycleDay} ovulationDay={s.cycleLen - 14} size={116}>
                 <span className="text-[28px] font-bold leading-8">{c.cycleDay}</span>
-                <span className="text-[13px] font-semibold leading-4 text-white/90">cycle day</span>
+                <span className="text-[13px] font-semibold leading-4 text-white/90">{tr("cycle day")}</span>
               </CycleWheel>
             </span>
           )}>
-            <Eyebrow>Trying to conceive · cycle day {c.cycleDay}</Eyebrow>
-            <h1 className="text-[28px] font-bold leading-9">{head.title}</h1>
-            <span className="text-[15px] leading-[21px] text-white/90">{head.sub}</span>
+            <Eyebrow>{tr("Trying to conceive · cycle day ")}{c.cycleDay}</Eyebrow>
+            <h1 className="text-[28px] font-bold leading-9">{tr(head.title)}</h1>
+            <span className="text-[15px] leading-[21px] text-white/90">{tr(head.sub)}</span>
           </Hero>
         ) : (
           <Hero art={<span className="neema-float block h-[88px] w-[88px] rounded-full bg-white/90 p-1"><TryingArt className="h-full w-full" /></span>}>
-            <Eyebrow>Trying to conceive</Eyebrow>
-            <h1 className="text-[28px] font-bold leading-9">Let’s find your fertile days</h1>
+            <Eyebrow>{tr("Trying to conceive")}</Eyebrow>
+            <h1 className="text-[28px] font-bold leading-9">{tr("Let’s find your fertile days")}</h1>
           </Hero>
         )}
       </Reveal>
@@ -407,21 +406,21 @@ function TryingHome() {
         {c ? (
           <div className="flex flex-col gap-2">
             <HeroBox Icon={CalendarHeart} tint="bg-neema-primary-soft text-neema-dark">
-              <span className="font-semibold leading-5">Next period around {fmtShort(c.nextPeriod)}</span>
-              <span className="text-[15px] leading-[21px] text-neema-muted-strong">Based on a {s.cycleLen}-day cycle. An estimate only.</span>
+              <span className="font-semibold leading-5">{tr("Next period around ")}{tr(fmtShort(c.nextPeriod))}</span>
+              <span className="text-[15px] leading-[21px] text-neema-muted-strong">{tr("Based on a ")}{s.cycleLen}{tr("-day cycle. An estimate only.")}</span>
             </HeroBox>
             <div className="flex flex-wrap gap-x-4 gap-y-1 px-1 text-[13px] font-semibold leading-[18px] text-neema-muted-strong" aria-hidden="true">
-              <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border-2 border-neema-dark bg-white" /> Period</span>
-              <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-[#7FD49A]" /> Fertile window</span>
-              <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-neema-ochre" /> Today</span>
+              <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full border-2 border-neema-dark bg-white" /> {tr(" Period")}</span>
+              <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-[#7FD49A]" /> {tr(" Fertile window")}</span>
+              <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-full bg-neema-ochre" /> {tr(" Today")}</span>
             </div>
             {c.phase === 'late' && (
-              <button type="button" onClick={() => s.setJourney('preg')} className="neema-press min-h-[52px] rounded-2xl bg-neema-dark font-semibold text-white">My test is positive: I’m pregnant</button>
+              <button type="button" onClick={() => s.setJourney('preg')} className="neema-press min-h-[52px] rounded-2xl bg-neema-dark font-semibold text-white">{tr("My test is positive: I’m pregnant")}</button>
             )}
           </div>
         ) : (
           <div className="flex flex-col gap-2 rounded-[24px] bg-white p-4 shadow-neema-card">
-            <p className="text-[15px] leading-[21px] text-neema-muted-strong">Add the first day of your last period. Neema estimates your fertile window and next period from it.</p>
+            <p className="text-[15px] leading-[21px] text-neema-muted-strong">{tr("Add the first day of your last period. Neema estimates your fertile window and next period from it.")}</p>
             <LastPeriodBox />
           </div>
         )}
@@ -468,24 +467,24 @@ function AvoidingHome() {
       <Reveal i={1}>
         {!st ? (
           <Hero art={<span className="neema-float block h-[88px] w-[88px] rounded-full bg-white/90 p-1"><ShieldArt className="h-full w-full" /></span>}>
-            <Eyebrow>Avoiding pregnancy</Eyebrow>
-            <h1 className="text-[28px] font-bold leading-9">Find a method that fits your life</h1>
+            <Eyebrow>{tr("Avoiding pregnancy")}</Eyebrow>
+            <h1 className="text-[28px] font-bold leading-9">{tr("Find a method that fits your life")}</h1>
           </Hero>
         ) : (
           <Hero art={<span className="neema-float block h-[80px] w-[80px] rounded-full bg-white/90 p-1"><ShieldArt className="h-full w-full" /></span>}>
-            <Eyebrow>My method</Eyebrow>
-            <h1 className="text-[26px] font-bold leading-8">{st.def.name.replace(/\s*\(.*\)$/, '')}</h1>
-            {/\(.*\)$/.test(st.def.name) && <span className="text-[15px] leading-[21px] text-white/90">{st.def.name.match(/\((.*)\)$/)![1]}</span>}
+            <Eyebrow>{tr("My method")}</Eyebrow>
+            <h1 className="text-[26px] font-bold leading-8">{tr(st.def.name.replace(/\s*\(.*\)$/, ''))}</h1>
+            {/\(.*\)$/.test(st.def.name) && <span className="text-[15px] leading-[21px] text-white/90">{tr(st.def.name.match(/\((.*)\)$/)![1])}</span>}
           </Hero>
         )}
       </Reveal>
       <Reveal i={2}>
         {!st ? (
           <div className="flex flex-col gap-3 rounded-[24px] bg-white p-4 shadow-neema-card">
-            <p className="text-[15px] leading-[21px] text-neema-muted-strong">Compare methods privately: how well each one works, possible side effects, and how soon you can get pregnant after stopping.</p>
+            <p className="text-[15px] leading-[21px] text-neema-muted-strong">{tr("Compare methods privately: how well each one works, possible side effects, and how soon you can get pregnant after stopping.")}</p>
             <div className="flex flex-col gap-2">
-              <button type="button" onClick={() => s.setTab('fp')} className="neema-press min-h-[52px] rounded-2xl bg-neema-dark font-semibold text-white">Compare methods</button>
-              <button type="button" onClick={() => s.setTab('fp')} className="neema-press min-h-[52px] rounded-2xl border border-neema-border font-semibold text-neema-dark">I already use a method</button>
+              <button type="button" onClick={() => s.setTab('fp')} className="neema-press min-h-[52px] rounded-2xl bg-neema-dark font-semibold text-white">{tr("Compare methods")}</button>
+              <button type="button" onClick={() => s.setTab('fp')} className="neema-press min-h-[52px] rounded-2xl border border-neema-border font-semibold text-neema-dark">{tr("I already use a method")}</button>
             </div>
           </div>
         ) : (
@@ -494,8 +493,8 @@ function AvoidingHome() {
               <>
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex flex-col">
-                    <span className="font-semibold leading-5">{pillTaken ? 'Today’s pill: taken' : 'Today’s pill'}</span>
-                    <span className="text-[15px] leading-[21px] text-neema-muted-strong">Taken {last7(s.pills)} of the last 7 days</span>
+                    <span className="font-semibold leading-5">{tr(pillTaken ? 'Today’s pill: taken' : 'Today’s pill')}</span>
+                    <span className="text-[15px] leading-[21px] text-neema-muted-strong">{tr("Taken ")}{last7(s.pills)} {tr(" of the last 7 days")}</span>
                   </span>
                   <PillIcon className="h-6 w-6 text-neema-dark" aria-hidden="true" />
                 </div>
@@ -507,13 +506,13 @@ function AvoidingHome() {
                         <span className={cn('flex h-9 w-9 items-center justify-center rounded-full border-2 transition-colors', on ? 'border-neema-success bg-neema-success text-white' : 'border-neema-border bg-white')}>
                           {on && <Check className="h-4 w-4" />}
                         </span>
-                        <span className="text-[13px] font-semibold leading-4 text-neema-muted-strong">{d.toLocaleDateString('en-GB', { weekday: 'narrow' })}</span>
+                        <span className="text-[13px] font-semibold leading-4 text-neema-muted-strong">{tr(d.toLocaleDateString(locale(), { weekday: 'narrow' }))}</span>
                       </span>
                     );
                   })}
                 </div>
                 <button type="button" aria-pressed={pillTaken} onClick={togglePill} className={cn('neema-press min-h-[52px] rounded-2xl font-semibold', pillTaken ? 'border border-neema-border bg-white text-neema-ink' : 'bg-neema-dark text-white')}>
-                  {pillTaken ? 'Undo' : 'I took it today'}
+                  {tr(pillTaken ? 'Undo' : 'I took it today')}
                 </button>
               </>
             ) : st.def.renewDays ? (
@@ -521,25 +520,25 @@ function AvoidingHome() {
                 <div className="flex items-center gap-3">
                   <ProgressRing value={st.daysLeft! < 0 ? 1 : 1 - st.daysLeft! / st.def.renewDays} size={64} stroke={6} color={st.daysLeft! < 0 ? '#B54523' : '#2B9348'} label={`${Math.max(0, st.daysLeft!)} days left`}>
                     <span className="text-lg font-bold leading-5">{Math.max(0, st.daysLeft!)}</span>
-                    <span className="text-[13px] leading-4 text-neema-muted-strong">days</span>
+                    <span className="text-[13px] leading-4 text-neema-muted-strong">{tr("days")}</span>
                   </ProgressRing>
                   <span className="flex min-w-0 flex-col">
-                    <span className="font-semibold leading-5">{st.def.id.startsWith('inject') ? `Next injection by ${fmtShort(st.due)}` : `Protected until ${fmtDate(st.due)}`}</span>
+                    <span className="font-semibold leading-5">{tr(st.def.id.startsWith('inject') ? `Next injection by ${fmtShort(st.due)}` : `Protected until ${fmtDate(st.due)}`)}</span>
                     <span className="text-[15px] leading-[21px] text-neema-muted-strong">
-                      {st.daysLeft! < 0 ? 'Overdue: go to your clinic soon and use condoms until then.' : `${st.daysLeft} days left. ${st.def.graceText ?? st.def.note}`}
+                      {tr(st.daysLeft! < 0 ? 'Overdue: go to your clinic soon and use condoms until then.' : `${st.daysLeft} days left. ${st.def.graceText ?? st.def.note}`)}
                     </span>
                   </span>
                 </div>
               ) : (
                 <>
-                  <span className="font-semibold">Add the date to get a reminder</span>
-                  <button type="button" onClick={() => s.setTab('fp')} className="neema-press min-h-[52px] rounded-2xl bg-neema-dark font-semibold text-white">Add the date</button>
+                  <span className="font-semibold">{tr("Add the date to get a reminder")}</span>
+                  <button type="button" onClick={() => s.setTab('fp')} className="neema-press min-h-[52px] rounded-2xl bg-neema-dark font-semibold text-white">{tr("Add the date")}</button>
                 </>
               )
             ) : (
-              <p className="text-[15px] leading-[22px]">{st.def.note}</p>
+              <p className="text-[15px] leading-[22px]">{tr(st.def.note)}</p>
             )}
-            <button type="button" onClick={() => s.setTab('fp')} className="min-h-[44px] self-start rounded-full px-1 font-semibold text-neema-dark underline-offset-4 hover:underline">Change method</button>
+            <button type="button" onClick={() => s.setTab('fp')} className="min-h-[44px] self-start rounded-full px-1 font-semibold text-neema-dark underline-offset-4 hover:underline">{tr("Change method")}</button>
           </div>
         )}
       </Reveal>
@@ -557,13 +556,13 @@ function AvoidingHome() {
           <Row Icon={CalendarHeart} ink="text-neema-dark" onClick={() => s.setTab('fp')}>
             {c ? (
               <>
-                <span className="font-semibold leading-5">Next period around {fmtShort(c.nextPeriod)}</span>
-                <span className="text-sm leading-5 text-neema-muted-strong">Cycle day {c.cycleDay}. An estimate only.</span>
+                <span className="font-semibold leading-5">{tr("Next period around ")}{tr(fmtShort(c.nextPeriod))}</span>
+                <span className="text-sm leading-5 text-neema-muted-strong">{tr("Cycle day ")}{c.cycleDay}{tr(". An estimate only.")}</span>
               </>
             ) : (
               <>
-                <span className="font-semibold leading-5">Track my period</span>
-                <span className="text-sm leading-5 text-neema-muted-strong">Optional. Add the first day of your last period.</span>
+                <span className="font-semibold leading-5">{tr("Track my period")}</span>
+                <span className="text-sm leading-5 text-neema-muted-strong">{tr("Optional. Add the first day of your last period.")}</span>
               </>
             )}
           </Row>
@@ -584,8 +583,8 @@ export function HomeTab({ firstName, pregnancy }: { firstName: string; pregnancy
   return (
     <div className="flex flex-1 flex-col gap-4 overflow-y-auto [&>*]:shrink-0 px-4 pb-8 pt-1">
       <Reveal className="px-0.5">
-        <div className="text-[26px] font-bold leading-8">{t.greeting}, {firstName}</div>
-        <div className="text-[15px] text-neema-muted-strong">{today}{s.city ? ` · ${s.city}` : ''}</div>
+        <div className="text-[26px] font-bold leading-8">{tr(t.greeting)}, {tr(firstName)}</div>
+        <div className="text-[15px] text-neema-muted-strong">{tr(today)}{tr(s.city ? ` · ${s.city}` : '')}</div>
       </Reveal>
 
       {s.journey === 'preg' && <PregnantHome pregnancy={pregnancy} />}
@@ -594,7 +593,7 @@ export function HomeTab({ firstName, pregnancy }: { firstName: string; pregnancy
       {s.journey === 'avoid' && <AvoidingHome />}
 
       <p className="flex items-center justify-center gap-2 px-2 text-center text-sm leading-5 text-neema-muted-strong">
-        <span>{journey.id === 'pp' ? 'Heavy bleeding, fever or a baby who won’t feed?' : 'Feeling unwell?'} The <span className="font-semibold text-neema-sos">SOS</span> button is always at the top of the screen.</span>
+        <span>{tr(journey.id === 'pp' ? 'Heavy bleeding, fever or a baby who won’t feed?' : 'Feeling unwell?')} {tr(" The ")}<span className="font-semibold text-neema-sos">{tr("SOS")}</span> {tr(" button is always at the top of the screen.")}</span>
       </p>
     </div>
   );

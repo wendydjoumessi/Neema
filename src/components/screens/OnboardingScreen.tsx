@@ -1,3 +1,5 @@
+import { LanguageSwitch } from '@/i18n/LanguageSwitch';
+import { tr } from '@/i18n';
 import { useRef, useState, type TouchEvent } from 'react';
 import { BabyArt, PregnantArt, SupportArt, StethoArt } from '@/neema/art';
 import { ArrowLeft, ArrowRight, Baby, CalendarHeart, HeartPulse, Users, ShieldCheck, Languages, WifiOff, type LucideIcon } from 'lucide-react';
@@ -49,14 +51,13 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
         <div className="relative mx-auto flex min-h-screen w-full max-w-xl flex-col px-5 pb-8 pt-3">
           <header className="flex items-center justify-between">
             <button type="button" onClick={() => setShowRoles(false)} className="flex min-h-[48px] items-center gap-1.5 rounded-full px-3 font-semibold text-neema-dark transition-colors duration-150 hover:bg-neema-sand">
-              <ArrowLeft className="h-5 w-5" /> Back
-            </button>
-            <img src={logo} alt="Neema — Care for Every Stage" className="h-14 w-auto" />
+              <ArrowLeft className="h-5 w-5" /> {tr(" Back")}</button>
+            <img src={logo} alt={tr("Neema — Care for Every Stage")} className="h-14 w-auto" />
           </header>
           <div className="neema-rise mt-8">
-            <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-neema-dark">Getting started</div>
-            <h1 className="font-sans mt-2 text-3xl font-bold leading-tight">Who will use Neema?</h1>
-            <p className="mt-2 text-lg text-neema-muted-strong">We’ll tailor your guidance to you.</p>
+            <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-neema-dark">{tr("Getting started")}</div>
+            <h1 className="font-sans mt-2 text-3xl font-bold leading-tight">{tr("Who will use Neema?")}</h1>
+            <p className="mt-2 text-lg text-neema-muted-strong">{tr("We’ll tailor your guidance to you.")}</p>
           </div>
           <div className="mt-8 flex flex-col gap-4">
             {roles.map(({ id, Art, title, text }, i) => (
@@ -64,14 +65,14 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
                 className="neema-rise group flex items-center gap-4 rounded-3xl border-2 border-transparent bg-white p-4 text-left shadow-neema-card transition-all duration-150 hover:border-neema-primary active:scale-[0.98]">
                 <span className="h-20 w-20 flex-none rounded-2xl bg-neema-cream transition-transform duration-300 group-hover:scale-105"><Art className="h-full w-full" /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block font-sans text-lg font-semibold">{title}</span>
-                  <span className="block text-neema-muted-strong">{text}</span>
+                  <span className="block font-sans text-lg font-semibold">{tr(title)}</span>
+                  <span className="block text-neema-muted-strong">{tr(text)}</span>
                 </span>
                 <ArrowRight className="h-5 w-5 flex-none text-neema-dark transition-transform duration-150 group-hover:translate-x-0.5" />
               </button>
             ))}
           </div>
-          <p className="mt-auto pt-8 text-center text-sm text-neema-muted-strong">You can invite a support person later from your profile.</p>
+          <p className="mt-auto pt-8 text-center text-sm text-neema-muted-strong">{tr("You can invite a support person later from your profile.")}</p>
         </div>
       </div>
     );
@@ -90,16 +91,16 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
     <div className="min-h-screen bg-neema-cream font-sans text-neema-ink" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col px-5 pb-8 pt-3">
         <header className="flex items-center justify-between">
-          <img src={logo} alt="Neema — Care for Every Stage" className="h-14 w-auto" />
+          <img src={logo} alt={tr("Neema — Care for Every Stage")} className="h-14 w-auto" />
+          <div className="flex items-center gap-1"><LanguageSwitch />
           <button type="button" onClick={() => setShowRoles(true)} className="min-h-[48px] rounded-full px-4 font-semibold text-neema-muted-strong transition-colors duration-150 hover:bg-neema-sand hover:text-neema-ink">
-            Skip
-          </button>
+            {tr("Skip")}</button></div>
         </header>
 
         <div className="relative mt-4">
           {current === 0 ? (
             <div className="relative isolate">
-              <img src={heroImage} alt="A smiling pregnant woman using Neema on her phone" className="neema-photo-in aspect-[4/3] w-full rounded-3xl object-cover shadow-neema-card" />
+              <img src={heroImage} alt={tr("A smiling pregnant woman using Neema on her phone")} className="neema-photo-in aspect-[4/3] w-full rounded-3xl object-cover shadow-neema-card" />
               <div aria-hidden="true" className="neema-drift absolute -right-3 -top-3 -z-10 h-24 w-24 rounded-full bg-neema-primary/25" />
               <div aria-hidden="true" className="neema-drift-slow absolute -bottom-3 -left-3 -z-10 h-20 w-20 rounded-full bg-neema-ochre/30" />
             </div>
@@ -114,23 +115,23 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
         </div>
 
         <div key={current} className={cn('mt-8', dir === 1 ? 'neema-slide-l' : 'neema-slide-r')}>
-          <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-neema-dark">{slide.eyebrow}</div>
-          <h1 className="font-sans mt-2 text-3xl font-bold leading-tight">{slide.title}</h1>
-          <p className="mt-3 text-lg leading-relaxed text-neema-muted-strong">{slide.description}</p>
+          <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-neema-dark">{tr(slide.eyebrow)}</div>
+          <h1 className="font-sans mt-2 text-3xl font-bold leading-tight">{tr(slide.title)}</h1>
+          <p className="mt-3 text-lg leading-relaxed text-neema-muted-strong">{tr(slide.description)}</p>
         </div>
 
         {current === 0 && (
           <ul className="mt-6 flex flex-wrap gap-2">
             {trust.map(({ Icon: T, label }) => (
-              <li key={label} style={{ animationDelay: `${300 + trust.findIndex((x) => x.label === label) * 80}ms` }} className="neema-rise inline-flex items-center gap-1.5 rounded-full bg-neema-success-soft px-3 py-1 text-[13px] font-semibold text-neema-success-ink"><T className="h-4 w-4" />{label}</li>
+              <li key={label} style={{ animationDelay: `${300 + trust.findIndex((x) => x.label === label) * 80}ms` }} className="neema-rise inline-flex items-center gap-1.5 rounded-full bg-neema-success-soft px-3 py-1 text-[13px] font-semibold text-neema-success-ink"><T className="h-4 w-4" />{tr(label)}</li>
             ))}
           </ul>
         )}
 
         <div className="mt-auto pt-8">
-          <div className="mb-6 flex items-center justify-center gap-2" role="tablist" aria-label="Onboarding steps">
+          <div className="mb-6 flex items-center justify-center gap-2" role="tablist" aria-label={tr("Onboarding steps")}>
             {slides.map((s, i) => (
-              <button key={s.title} type="button" role="tab" aria-selected={i === current} aria-label={`Step ${i + 1}`} onClick={() => go(i)}
+              <button key={s.title} type="button" role="tab" aria-selected={i === current} aria-label={tr(`Step ${i + 1}`)} onClick={() => go(i)}
                 className="flex h-12 min-w-[48px] items-center justify-center">
                 <span className={cn('block h-2 rounded-full transition-all duration-200', i === current ? 'w-8 bg-neema-dark' : 'w-2 bg-neema-border')} />
               </button>
@@ -138,14 +139,14 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
           </div>
           <div className="flex gap-3">
             {current > 0 && (
-              <button type="button" onClick={() => go(current - 1)} aria-label="Previous"
+              <button type="button" onClick={() => go(current - 1)} aria-label={tr("Previous")}
                 className="flex h-14 w-14 flex-none items-center justify-center rounded-xl border border-neema-border bg-white text-neema-ink transition-transform duration-150 active:scale-[0.98]">
                 <ArrowLeft className="h-5 w-5" />
               </button>
             )}
             <button type="button" onClick={() => (isLast ? setShowRoles(true) : go(current + 1))}
               className="neema-shine flex min-h-[56px] flex-1 items-center justify-center gap-2 rounded-xl bg-neema-dark px-4 text-lg font-semibold text-white shadow-neema-hero transition-transform duration-150 active:scale-[0.98]">
-              {isLast ? 'Get started' : 'Next'} <ArrowRight className="h-5 w-5" />
+              {tr(isLast ? 'Get started' : 'Next')} <ArrowRight className="h-5 w-5" />
             </button>
           </div>
         </div>

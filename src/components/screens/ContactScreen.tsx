@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import { useState } from 'react';
 import { Mail, ArrowLeft, Send, CheckCircle, Clock, Phone } from 'lucide-react';
 import logo from '@/assets/logo.png';
@@ -75,14 +76,14 @@ export function ContactScreen({ onBack }: ContactScreenProps) {
       
       setIsSubmitted(true);
       toast({
-        title: "Message sent!",
-        description: "We'll get back to you within 24-48 hours.",
+        title: tr("Message sent!"),
+        description: tr("We'll get back to you within 24-48 hours."),
       });
     } catch (error: any) {
       console.error('Contact form error:', error);
       toast({
-        title: "Failed to send message",
-        description: error.message || "Please try again later.",
+        title: tr("Failed to send message"),
+        description: tr(error.message || "Please try again later."),
         variant: "destructive"
       });
     } finally {
@@ -98,22 +99,22 @@ export function ContactScreen({ onBack }: ContactScreenProps) {
 
   const field = (name: keyof typeof formData, label: string, placeholder: string, type = 'text') => (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={name} className="text-[13px] font-semibold text-neema-ink">{label}</label>
+      <label htmlFor={name} className="text-[13px] font-semibold text-neema-ink">{tr(label)}</label>
       {name === 'message' ? (
-        <textarea id={name} name={name} rows={6} value={formData[name]} onChange={handleInputChange} placeholder={placeholder}
+        <textarea id={name} name={name} rows={6} value={formData[name]} onChange={handleInputChange} placeholder={tr(placeholder)}
           aria-invalid={!!errors[name]}
           className={cn(inputCls, 'py-3', errors[name] && 'border-neema-dark')} />
       ) : (
-        <input id={name} name={name} type={type} value={formData[name]} onChange={handleInputChange} placeholder={placeholder}
+        <input id={name} name={name} type={type} value={formData[name]} onChange={handleInputChange} placeholder={tr(placeholder)}
           aria-invalid={!!errors[name]}
           className={cn(inputCls, 'min-h-[52px]', errors[name] && 'border-neema-dark')} />
       )}
-      {errors[name] && <p className="text-sm font-semibold text-neema-dark">{errors[name]}</p>}
+      {errors[name] && <p className="text-sm font-semibold text-neema-dark">{tr(errors[name])}</p>}
     </div>
   );
 
   const info = [
-    { Icon: Mail, title: 'Email us', text: <a href="mailto:appneema@gmail.com" className="inline-flex min-h-[48px] items-center break-all font-semibold text-neema-dark underline-offset-2 hover:underline">appneema@gmail.com</a>, tint: 'bg-neema-primary-soft text-neema-dark' },
+    { Icon: Mail, title: 'Email us', text: <a href="mailto:appneema@gmail.com" className="inline-flex min-h-[48px] items-center break-all font-semibold text-neema-dark underline-offset-2 hover:underline">{tr("appneema@gmail.com")}</a>, tint: 'bg-neema-primary-soft text-neema-dark' },
     { Icon: Clock, title: 'Response time', text: 'We usually reply within 24–48 hours.', tint: 'bg-neema-ochre-soft text-neema-ochre-ink' },
     { Icon: Phone, title: 'Support hours', text: 'Monday – Friday, 9:00 – 18:00 (WAT)', tint: 'bg-neema-success-soft text-neema-success-ink' },
   ];
@@ -123,17 +124,16 @@ export function ContactScreen({ onBack }: ContactScreenProps) {
       <header className="sticky top-0 z-40 border-b border-neema-line bg-neema-cream">
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-5 py-2 md:px-10">
           <button type="button" onClick={onBack} className="flex min-h-[48px] items-center gap-1.5 rounded-full px-3 font-semibold text-neema-dark transition-colors duration-150 hover:bg-neema-sand">
-            <ArrowLeft className="h-5 w-5" /> Back
-          </button>
-          <img src={logo} alt="Neema — Care for Every Stage" className="h-14 w-auto" />
+            <ArrowLeft className="h-5 w-5" /> {tr(" Back")}</button>
+          <img src={logo} alt={tr("Neema — Care for Every Stage")} className="h-14 w-auto" />
         </div>
       </header>
 
       <main className="mx-auto w-full max-w-6xl px-5 py-10 md:px-10 md:py-16">
         <div className="mx-auto mb-10 max-w-2xl text-center">
-          <span className="mb-4 inline-block rounded-full bg-neema-primary-soft px-4 py-1.5 text-[13px] font-semibold text-neema-dark">Get in touch</span>
-          <h1 className="font-sans text-3xl font-bold leading-tight text-neema-ink md:text-4xl">We’d love to hear from you</h1>
-          <p className="mt-3 text-lg text-neema-muted-strong">Questions, feedback or ideas for Neema? Send us a message and we’ll reply by email.</p>
+          <span className="mb-4 inline-block rounded-full bg-neema-primary-soft px-4 py-1.5 text-[13px] font-semibold text-neema-dark">{tr("Get in touch")}</span>
+          <h1 className="font-sans text-3xl font-bold leading-tight text-neema-ink md:text-4xl">{tr("We’d love to hear from you")}</h1>
+          <p className="mt-3 text-lg text-neema-muted-strong">{tr("Questions, feedback or ideas for Neema? Send us a message and we’ll reply by email.")}</p>
         </div>
 
         <div className="grid gap-6 lg:grid-cols-3">
@@ -142,14 +142,13 @@ export function ContactScreen({ onBack }: ContactScreenProps) {
               <section key={title} className="flex items-start gap-4 rounded-2xl bg-white p-5 shadow-neema-card">
                 <span className={cn('flex h-12 w-12 flex-none items-center justify-center rounded-xl', tint)}><Icon className="h-6 w-6" /></span>
                 <div className="min-w-0">
-                  <h2 className="font-sans text-lg font-semibold leading-6">{title}</h2>
-                  <div className="mt-0.5 text-neema-muted-strong">{text}</div>
+                  <h2 className="font-sans text-lg font-semibold leading-6">{tr(title)}</h2>
+                  <div className="mt-0.5 text-neema-muted-strong">{tr(text)}</div>
                 </div>
               </section>
             ))}
             <a href="tel:119" className="flex min-h-[48px] items-center justify-center gap-2 rounded-full border-[1.5px] border-neema-sos bg-neema-sos-soft px-5 font-semibold text-neema-sos">
-              <Phone className="h-5 w-5" /> Emergency? Call 119 (SAMU)
-            </a>
+              <Phone className="h-5 w-5" /> {tr(" Emergency? Call 119 (SAMU)")}</a>
           </div>
 
           <section className="rounded-2xl bg-white p-5 shadow-neema-card md:p-8 lg:col-span-2">
@@ -158,15 +157,15 @@ export function ContactScreen({ onBack }: ContactScreenProps) {
                 <span className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-neema-success-soft text-neema-success-ink">
                   <CheckCircle className="h-10 w-10" />
                 </span>
-                <h2 className="font-sans text-2xl font-bold">Message sent</h2>
-                <p className="mt-2 max-w-sm text-neema-muted-strong">Thank you for reaching out. We’ll reply to the email address you gave us.</p>
-                <OutlineButton onClick={resetForm} className="mt-6 max-w-xs">Send another message</OutlineButton>
+                <h2 className="font-sans text-2xl font-bold">{tr("Message sent")}</h2>
+                <p className="mt-2 max-w-sm text-neema-muted-strong">{tr("Thank you for reaching out. We’ll reply to the email address you gave us.")}</p>
+                <OutlineButton onClick={resetForm} className="mt-6 max-w-xs">{tr("Send another message")}</OutlineButton>
               </div>
             ) : (
               <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
                 <div>
-                  <h2 className="font-sans text-2xl font-bold">Send us a message</h2>
-                  <p className="mt-1 text-neema-muted-strong">All fields are required.</p>
+                  <h2 className="font-sans text-2xl font-bold">{tr("Send us a message")}</h2>
+                  <p className="mt-1 text-neema-muted-strong">{tr("All fields are required.")}</p>
                 </div>
                 <div className="grid gap-5 md:grid-cols-2">
                   {field('name', 'Your name', 'e.g. Amina Fouda')}
@@ -176,9 +175,9 @@ export function ContactScreen({ onBack }: ContactScreenProps) {
                 {field('message', 'Message', 'Tell us more…')}
                 <button type="submit" disabled={isSubmitting} className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-neema-dark px-4 font-semibold text-white transition-transform duration-150 active:scale-[0.98] disabled:opacity-60">
                   {isSubmitting ? (
-                    <><span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> Sending…</>
+                    <><span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" /> {tr(" Sending…")}</>
                   ) : (
-                    <><Send className="h-5 w-5" /> Send message</>
+                    <><Send className="h-5 w-5" /> {tr(" Send message")}</>
                   )}
                 </button>
               </form>
@@ -188,7 +187,7 @@ export function ContactScreen({ onBack }: ContactScreenProps) {
       </main>
 
       <footer className="border-t border-neema-line bg-white py-8">
-        <p className="px-5 text-center text-sm text-neema-muted-strong">© 2026 Neema. Educational information only — always consult a qualified health worker.</p>
+        <p className="px-5 text-center text-sm text-neema-muted-strong">{tr("© 2026 Neema. Educational information only — always consult a qualified health worker.")}</p>
       </footer>
     </div>
   );

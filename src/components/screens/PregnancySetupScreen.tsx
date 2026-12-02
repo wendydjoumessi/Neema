@@ -1,3 +1,4 @@
+import { dfOpts, tr } from '@/i18n';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import logo from '@/assets/logo.png';
@@ -80,21 +81,20 @@ export function PregnancySetupScreen({ onComplete, onNotPregnant, onBack, error 
       <div className="neema-rise mx-auto flex min-h-screen w-full max-w-xl flex-col px-5 pb-8 pt-3">
         <header className="flex items-center justify-between">
           <button type="button" onClick={back} className="flex min-h-[48px] items-center gap-1.5 rounded-full px-3 font-semibold text-neema-dark transition-colors duration-150 hover:bg-neema-sand">
-            <ArrowLeft className="h-5 w-5" /> Back
-          </button>
-          <img src={logo} alt="Neema — Care for Every Stage" className="h-14 w-auto" />
+            <ArrowLeft className="h-5 w-5" /> {tr(" Back")}</button>
+          <img src={logo} alt={tr("Neema — Care for Every Stage")} className="h-14 w-auto" />
         </header>
-        <div className="mt-4 flex gap-1.5" aria-label={`Setup step ${step} of 3`}>
+        <div className="mt-4 flex gap-1.5" aria-label={tr(`Setup step ${step} of 3`)}>
           {[1, 2, 3].map((n) => <span key={n} className={`h-1.5 flex-1 rounded-full transition-colors duration-200 ${n <= step ? 'bg-neema-dark' : 'bg-neema-line'}`} />)}
         </div>
         <div key={step} className="neema-rise mt-8">
           <span className={`flex h-14 w-14 items-center justify-center rounded-2xl ${tint}`}><Icon className="h-7 w-7" /></span>
-          <div className="mt-5 text-[13px] font-semibold uppercase tracking-[0.08em] text-neema-dark">Your pregnancy · {step} of 3</div>
-          <h1 className="font-sans mt-2 text-3xl font-bold leading-tight">{title}</h1>
-          <p className="mt-2 text-lg text-neema-muted-strong">{sub}</p>
+          <div className="mt-5 text-[13px] font-semibold uppercase tracking-[0.08em] text-neema-dark">{tr("Your pregnancy · ")}{step} {tr(" of 3")}</div>
+          <h1 className="font-sans mt-2 text-3xl font-bold leading-tight">{tr(title)}</h1>
+          <p className="mt-2 text-lg text-neema-muted-strong">{tr(sub)}</p>
         </div>
-        <div key={`c${step}`} className="neema-rise mt-6 flex flex-col gap-4" style={{ animationDelay: '80ms' }}>{children}</div>
-        <div className="mt-auto flex flex-col gap-3 pt-8">{footer}</div>
+        <div key={`c${step}`} className="neema-rise mt-6 flex flex-col gap-4" style={{ animationDelay: '80ms' }}>{tr(children)}</div>
+        <div className="mt-auto flex flex-col gap-3 pt-8">{tr(footer)}</div>
       </div>
     </div>
   );
@@ -102,7 +102,7 @@ export function PregnancySetupScreen({ onComplete, onNotPregnant, onBack, error 
   const Primary = ({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) => (
     <button type="button" onClick={onClick} disabled={disabled}
       className="flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl bg-neema-dark px-4 text-lg font-semibold text-white shadow-neema-hero transition-transform duration-150 active:scale-[0.98] disabled:opacity-50 disabled:shadow-none">
-      {children}
+      {tr(children)}
     </button>
   );
 
@@ -113,31 +113,31 @@ export function PregnancySetupScreen({ onComplete, onNotPregnant, onBack, error 
       children: (
         <>
           <section className="rounded-2xl bg-white p-5 shadow-neema-card">
-            <label htmlFor="lmp-date" className="mb-1.5 block text-[13px] font-semibold">First day of your last period</label>
-            <input id="lmp-date" type="date" value={lastPeriodDate} onChange={(e) => setLastPeriodDate(e.target.value)} max={format(new Date(), 'yyyy-MM-dd')} className={inputCls} />
+            <label htmlFor="lmp-date" className="mb-1.5 block text-[13px] font-semibold">{tr("First day of your last period")}</label>
+            <input id="lmp-date" type="date" value={lastPeriodDate} onChange={(e) => setLastPeriodDate(e.target.value)} max={format(new Date(), 'yyyy-MM-dd', dfOpts())} className={inputCls} />
           </section>
-          <div className="flex items-center gap-3 text-sm text-neema-muted-strong"><span className="h-px flex-1 bg-neema-line" />or<span className="h-px flex-1 bg-neema-line" /></div>
+          <div className="flex items-center gap-3 text-sm text-neema-muted-strong"><span className="h-px flex-1 bg-neema-line" />{tr("or")}<span className="h-px flex-1 bg-neema-line" /></div>
           <section className="rounded-2xl bg-white p-5 shadow-neema-card">
-            <label htmlFor="weeks" className="mb-1.5 block text-[13px] font-semibold">I know how many weeks pregnant I am</label>
+            <label htmlFor="weeks" className="mb-1.5 block text-[13px] font-semibold">{tr("I know how many weeks pregnant I am")}</label>
             <div className="flex items-center gap-3">
               <input id="weeks" type="number" inputMode="numeric" placeholder="0" min="1" max="42" value={gestationalWeeks} onChange={(e) => setGestationalWeeks(e.target.value)} className={`${inputCls} w-28 text-center`} />
-              <span className="text-neema-muted-strong">weeks</span>
+              <span className="text-neema-muted-strong">{tr("weeks")}</span>
             </div>
           </section>
         </>
       ),
       footer: (
         <>
-          <Primary onClick={() => setStep(2)} disabled={!lastPeriodDate && !gestationalWeeks}>Continue <ArrowRight className="h-5 w-5" /></Primary>
+          <Primary onClick={() => setStep(2)} disabled={!lastPeriodDate && !gestationalWeeks}>{tr("Continue ")}<ArrowRight className="h-5 w-5" /></Primary>
           {onNotPregnant && !notPregnant && (
-            <button type="button" onClick={() => setNotPregnant(true)} className="min-h-[48px] w-full rounded-xl font-semibold text-neema-dark">I’m not pregnant right now</button>
+            <button type="button" onClick={() => setNotPregnant(true)} className="min-h-[48px] w-full rounded-xl font-semibold text-neema-dark">{tr("I’m not pregnant right now")}</button>
           )}
           {onNotPregnant && notPregnant && (
             <div className="flex flex-col gap-2 rounded-2xl bg-white p-4 shadow-neema-card">
-              <p className="font-semibold">What would you like Neema to help with?</p>
-              <button type="button" onClick={() => onNotPregnant('pp')} className="min-h-[52px] rounded-xl border border-neema-border bg-white font-semibold">I recently had my baby</button>
-              <button type="button" onClick={() => onNotPregnant('ttc')} className="min-h-[52px] rounded-xl border border-neema-border bg-white font-semibold">I’m trying to get pregnant</button>
-              <button type="button" onClick={() => onNotPregnant('avoid')} className="min-h-[52px] rounded-xl border border-neema-border bg-white font-semibold">I want to avoid pregnancy</button>
+              <p className="font-semibold">{tr("What would you like Neema to help with?")}</p>
+              <button type="button" onClick={() => onNotPregnant('pp')} className="min-h-[52px] rounded-xl border border-neema-border bg-white font-semibold">{tr("I recently had my baby")}</button>
+              <button type="button" onClick={() => onNotPregnant('ttc')} className="min-h-[52px] rounded-xl border border-neema-border bg-white font-semibold">{tr("I’m trying to get pregnant")}</button>
+              <button type="button" onClick={() => onNotPregnant('avoid')} className="min-h-[52px] rounded-xl border border-neema-border bg-white font-semibold">{tr("I want to avoid pregnancy")}</button>
             </div>
           )}
         </>
@@ -153,16 +153,16 @@ export function PregnancySetupScreen({ onComplete, onNotPregnant, onBack, error 
       children: (
         <>
           <section className="rounded-2xl bg-neema-dark p-5 text-white shadow-neema-hero">
-            <div className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-white/90"><CalendarDays className="h-4 w-4" /> Estimated due date</div>
-            <p className="mt-1 text-3xl font-bold">{format(estimatedDueDate, 'd MMMM yyyy')}</p>
+            <div className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.08em] text-white/90"><CalendarDays className="h-4 w-4" /> {tr(" Estimated due date")}</div>
+            <p className="mt-1 text-3xl font-bold">{tr(format(estimatedDueDate, 'd MMMM yyyy', dfOpts()))}</p>
           </section>
           <section className="rounded-2xl bg-white p-5 shadow-neema-card">
-            <label htmlFor="doctor-date" className="mb-1.5 block text-[13px] font-semibold">Doctor’s due date (optional)</label>
+            <label htmlFor="doctor-date" className="mb-1.5 block text-[13px] font-semibold">{tr("Doctor’s due date (optional)")}</label>
             <input id="doctor-date" type="date" value={doctorDueDate} onChange={(e) => setDoctorDueDate(e.target.value)} className={inputCls} />
           </section>
         </>
       ),
-      footer: <Primary onClick={() => setStep(3)}>Continue <ArrowRight className="h-5 w-5" /></Primary>,
+      footer: <Primary onClick={() => setStep(3)}>{tr("Continue ")}<ArrowRight className="h-5 w-5" /></Primary>,
     });
   }
 
@@ -171,16 +171,16 @@ export function PregnancySetupScreen({ onComplete, onNotPregnant, onBack, error 
     title: 'A nickname for your baby', sub: 'We’ll use it in your weekly updates. This is optional.',
     children: (
       <section className="rounded-2xl bg-white p-5 shadow-neema-card">
-        <label htmlFor="baby-name" className="mb-1.5 block text-[13px] font-semibold">Nickname</label>
-        <input id="baby-name" placeholder="e.g. Little one" value={babyName} onChange={(e) => setBabyName(e.target.value)} className={inputCls} />
-        <p className="mt-2 text-sm text-neema-muted-strong">You can change this any time.</p>
+        <label htmlFor="baby-name" className="mb-1.5 block text-[13px] font-semibold">{tr("Nickname")}</label>
+        <input id="baby-name" placeholder={tr("e.g. Little one")} value={babyName} onChange={(e) => setBabyName(e.target.value)} className={inputCls} />
+        <p className="mt-2 text-sm text-neema-muted-strong">{tr("You can change this any time.")}</p>
       </section>
     ),
     footer: (
       <>
-        {error && <p role="alert" className="rounded-xl bg-neema-primary-soft px-4 py-3 font-medium text-neema-dark">{error}</p>}
-        <Primary onClick={handleComplete}>Start my journey <ArrowRight className="h-5 w-5" /></Primary>
-        <button type="button" onClick={handleComplete} className="min-h-[48px] w-full rounded-xl font-semibold text-neema-muted-strong hover:text-neema-ink">Skip for now</button>
+        {error && <p role="alert" className="rounded-xl bg-neema-primary-soft px-4 py-3 font-medium text-neema-dark">{tr(error)}</p>}
+        <Primary onClick={handleComplete}>{tr("Start my journey ")}<ArrowRight className="h-5 w-5" /></Primary>
+        <button type="button" onClick={handleComplete} className="min-h-[48px] w-full rounded-xl font-semibold text-neema-muted-strong hover:text-neema-ink">{tr("Skip for now")}</button>
       </>
     ),
   });

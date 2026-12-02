@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 /**
  * Neema's illustration set: flat, warm, drawn in the brand palette with brown skin tones.
  * Pure SVG so they cost no data, scale to any size and work offline.
@@ -146,7 +147,7 @@ export function MoodFace({ mood, className }: { mood: 'good' | 'ok' | 'low' | 'h
 /** Water cups as drops that fill in. */
 export function WaterDrops({ value, total, className }: { value: number; total: number; className?: string }) {
   return (
-    <span className={cn('flex flex-wrap gap-1', className)} role="img" aria-label={`${value} of ${total} cups of water`}>
+    <span className={cn('flex flex-wrap gap-1', className)} role="img" aria-label={tr(`${value} of ${total} cups of water`)}>
       {Array.from({ length: total }, (_, i) => (
         <svg key={i} viewBox="0 0 16 20" className={cn('h-5 w-4', i < value && 'neema-drop-in')} style={{ animationDelay: `${i * 40}ms` }} aria-hidden="true">
           <path d="M8 1c4 6 7 9 7 12a7 7 0 0 1-14 0c0-3 3-6 7-12z" fill={i < value ? '#5DA9D6' : 'none'} stroke={i < value ? '#5DA9D6' : '#C8D7E1'} strokeWidth="1.6" />
@@ -184,7 +185,7 @@ export function CycleWheel({ cycleLen, periodLen, day, ovulationDay, size = 148,
           <circle cx={cx + r * Math.cos(ta)} cy={cx + r * Math.sin(ta)} r="10" fill={C.ochre} stroke="#fff" strokeWidth="3" />
         </g>
       </svg>
-      <span className="relative flex flex-col items-center text-center">{children}</span>
+      <span className="relative flex flex-col items-center text-center">{tr(children)}</span>
     </span>
   );
 }

@@ -1,3 +1,4 @@
+import { dfOpts, tr } from '@/i18n';
 import { PregnancyData } from '@/types/pregnancy';
 import { weeklyData } from '@/data/pregnancyData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -59,7 +60,7 @@ export function DashboardScreen({ pregnancy, onNavigate }: DashboardScreenProps)
         
         <div className="relative px-4 md:px-8 lg:px-12 pt-safe-top pb-6">
           <div className="flex items-center justify-between mb-4 pt-4">
-            <img src={logo} alt="Neema" className="h-12 md:h-14 w-auto" />
+            <img src={logo} alt={tr("Neema")} className="h-12 md:h-14 w-auto" />
             <Button variant="ghost" size="icon" className="relative w-10 h-10 rounded-full bg-card shadow-sm">
               <Bell className="w-5 h-5 text-muted-foreground" />
               <span className="absolute -top-0.5 -right-0.5 w-3 h-3 bg-primary rounded-full border-2 border-background" />
@@ -67,9 +68,9 @@ export function DashboardScreen({ pregnancy, onNavigate }: DashboardScreenProps)
           </div>
           
           <div className="mb-6">
-            <p className="text-muted-foreground text-sm md:text-base">Good morning 👋</p>
+            <p className="text-muted-foreground text-sm md:text-base">{tr("Good morning 👋")}</p>
             <h1 className="font-serif text-2xl md:text-3xl lg:text-4xl font-semibold text-foreground">
-              {pregnancy.babyName ? `How's ${pregnancy.babyName}?` : "How are you today?"}
+              {tr(pregnancy.babyName ? `How's ${pregnancy.babyName}?` : "How are you today?")}
             </h1>
           </div>
 
@@ -80,19 +81,18 @@ export function DashboardScreen({ pregnancy, onNavigate }: DashboardScreenProps)
                 {/* Left side - Week info */}
                 <div className="flex-1 p-5 md:p-6">
                   <div className={`inline-block px-3 py-1 rounded-full text-xs font-medium mb-4 trimester-${pregnancy.trimester}`}>
-                    {getTrimesterLabel(pregnancy.trimester)}
+                    {tr(getTrimesterLabel(pregnancy.trimester))}
                   </div>
                   
                   <div className="flex items-baseline gap-2 mb-1">
-                    <span className="font-serif text-4xl md:text-5xl font-semibold text-foreground">Week {pregnancy.currentWeek}</span>
+                    <span className="font-serif text-4xl md:text-5xl font-semibold text-foreground">{tr("Week ")}{pregnancy.currentWeek}</span>
                   </div>
                   <p className="text-sm text-muted-foreground mb-5">
-                    {daysUntilDue} days until your due date
-                  </p>
+                    {daysUntilDue} {tr(" days until your due date")}</p>
 
                   <div className="space-y-2">
                     <div className="flex justify-between text-xs">
-                      <span className="text-muted-foreground">Journey Progress</span>
+                      <span className="text-muted-foreground">{tr("Journey Progress")}</span>
                       <span className="font-semibold text-primary">{Math.round(progressPercent)}%</span>
                     </div>
                     <div className="pregnancy-progress h-2.5 rounded-full">
@@ -110,7 +110,7 @@ export function DashboardScreen({ pregnancy, onNavigate }: DashboardScreenProps)
                     <div className="w-20 h-20 rounded-full bg-background/50 backdrop-blur flex items-center justify-center mb-2 mx-auto">
                       <Baby className="w-10 h-10 text-primary" />
                     </div>
-                    <p className="text-xs text-foreground/70 font-medium">{currentWeekData.babySizeComparison}</p>
+                    <p className="text-xs text-foreground/70 font-medium">{tr(currentWeekData.babySizeComparison)}</p>
                   </div>
                 </div>
               </div>
@@ -121,7 +121,7 @@ export function DashboardScreen({ pregnancy, onNavigate }: DashboardScreenProps)
 
       {/* Quick Actions */}
       <div className="px-4 md:px-8 lg:px-12 mt-6">
-        <h2 className="font-serif text-lg md:text-xl font-semibold text-foreground mb-4">Quick Actions</h2>
+        <h2 className="font-serif text-lg md:text-xl font-semibold text-foreground mb-4">{tr("Quick Actions")}</h2>
         <div className="grid grid-cols-4 gap-2 md:gap-4">
           {quickActions.map((action) => {
             const Icon = action.icon;
@@ -134,7 +134,7 @@ export function DashboardScreen({ pregnancy, onNavigate }: DashboardScreenProps)
                 <div className={`w-12 h-12 md:w-14 md:h-14 rounded-xl ${action.color} flex items-center justify-center transition-transform group-hover:scale-105`}>
                   <Icon className="w-5 h-5 md:w-6 md:h-6" />
                 </div>
-                <span className="text-[10px] md:text-xs font-medium text-muted-foreground text-center">{action.label}</span>
+                <span className="text-[10px] md:text-xs font-medium text-muted-foreground text-center">{tr(action.label)}</span>
               </button>
             );
           })}
@@ -144,9 +144,9 @@ export function DashboardScreen({ pregnancy, onNavigate }: DashboardScreenProps)
       {/* Baby Development */}
       <div className="px-4 md:px-8 lg:px-12 mt-8">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="font-serif text-lg md:text-xl font-semibold text-foreground">Baby Development</h2>
+          <h2 className="font-serif text-lg md:text-xl font-semibold text-foreground">{tr("Baby Development")}</h2>
           <Button variant="ghost" size="sm" className="text-primary font-medium">
-            See all <ChevronRight className="w-4 h-4 ml-1" />
+            {tr("See all ")}<ChevronRight className="w-4 h-4 ml-1" />
           </Button>
         </div>
 
@@ -157,24 +157,24 @@ export function DashboardScreen({ pregnancy, onNavigate }: DashboardScreenProps)
                 <div className="w-10 h-10 rounded-lg bg-background/50 flex items-center justify-center">
                   <Baby className="w-5 h-5 text-primary" />
                 </div>
-                <span className="font-medium text-foreground">This week your baby is...</span>
+                <span className="font-medium text-foreground">{tr("This week your baby is...")}</span>
               </div>
               <div className="flex items-center gap-6 mb-5">
                 <div className="text-center">
-                  <p className="font-serif text-3xl md:text-4xl font-semibold text-foreground">{currentWeekData.babySize}</p>
-                  <p className="text-xs text-muted-foreground mt-1">Size</p>
+                  <p className="font-serif text-3xl md:text-4xl font-semibold text-foreground">{tr(currentWeekData.babySize)}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{tr("Size")}</p>
                 </div>
                 <div className="w-px h-12 bg-foreground/10" />
                 <div>
-                  <p className="text-sm text-muted-foreground">About the size of a</p>
-                  <p className="font-serif text-xl font-semibold text-foreground">{currentWeekData.babySizeComparison}</p>
+                  <p className="text-sm text-muted-foreground">{tr("About the size of a")}</p>
+                  <p className="font-serif text-xl font-semibold text-foreground">{tr(currentWeekData.babySizeComparison)}</p>
                 </div>
               </div>
               <div className="space-y-3">
                 {currentWeekData.babyDevelopment.slice(0, 2).map((item, i) => (
                   <div key={i} className="flex items-start gap-3 p-3 bg-background/50 rounded-xl">
                     <Heart className="w-4 h-4 mt-0.5 text-primary shrink-0" />
-                    <span className="text-sm text-foreground">{item}</span>
+                    <span className="text-sm text-foreground">{tr(item)}</span>
                   </div>
                 ))}
               </div>
@@ -191,15 +191,14 @@ export function DashboardScreen({ pregnancy, onNavigate }: DashboardScreenProps)
               <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center">
                 <TrendingUp className="w-5 h-5 text-accent-foreground" />
               </div>
-              Your Body This Week
-            </CardTitle>
+              {tr("Your Body This Week")}</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
               {currentWeekData.motherChanges.slice(0, 3).map((item, i) => (
                 <div key={i} className="flex items-start gap-3">
                   <div className="w-2 h-2 rounded-full bg-primary mt-2 shrink-0" />
-                  <span className="text-sm text-muted-foreground leading-relaxed">{item}</span>
+                  <span className="text-sm text-muted-foreground leading-relaxed">{tr(item)}</span>
                 </div>
               ))}
             </div>
@@ -209,7 +208,7 @@ export function DashboardScreen({ pregnancy, onNavigate }: DashboardScreenProps)
 
       {/* Upcoming */}
       <div className="px-4 md:px-8 lg:px-12 mt-6">
-        <h2 className="font-serif text-lg md:text-xl font-semibold text-foreground mb-4">Upcoming</h2>
+        <h2 className="font-serif text-lg md:text-xl font-semibold text-foreground mb-4">{tr("Upcoming")}</h2>
         <Card className="border-0 shadow-lg overflow-hidden group cursor-pointer hover:shadow-xl transition-all">
           <CardContent className="p-0">
             <div className="flex items-center gap-4 p-4">
@@ -217,9 +216,9 @@ export function DashboardScreen({ pregnancy, onNavigate }: DashboardScreenProps)
                 <Calendar className="w-6 h-6 text-primary-foreground" />
               </div>
               <div className="flex-1">
-                <p className="font-semibold text-foreground">Due Date</p>
+                <p className="font-semibold text-foreground">{tr("Due Date")}</p>
                 <p className="text-sm text-muted-foreground">
-                  {format(pregnancy.dueDate, 'MMMM d, yyyy')}
+                  {tr(format(pregnancy.dueDate, 'MMMM d, yyyy', dfOpts()))}
                 </p>
               </div>
               <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
@@ -238,9 +237,9 @@ export function DashboardScreen({ pregnancy, onNavigate }: DashboardScreenProps)
                   <Sparkles className="w-5 h-5 text-spiritual" />
                 </div>
                 <div>
-                  <p className="font-semibold text-foreground mb-2">Today's Tip</p>
+                  <p className="font-semibold text-foreground mb-2">{tr("Today's Tip")}</p>
                   <p className="text-sm text-muted-foreground leading-relaxed">
-                    {currentWeekData.tips[0]}
+                    {tr(currentWeekData.tips[0])}
                   </p>
                 </div>
               </div>

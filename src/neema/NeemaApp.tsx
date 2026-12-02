@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Bell, Home, MessageCircle, Leaf, CalendarDays, ShoppingBag, NotebookText, ChevronLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -103,7 +104,7 @@ function NeemaShell({ user, pregnancy, onLogout, extras, onPersist, profileFacts
       <div className="relative mx-auto flex h-[100dvh] max-w-md flex-col overflow-hidden bg-neema-cream md:shadow-xl">
         {/* Header: logo, then notifications, SOS and her profile. Compact so content gets the room. */}
         <header className="flex flex-none items-center justify-between gap-2 bg-neema-cream/95 px-4 pb-2 pt-2.5 backdrop-blur">
-          <button type="button" onClick={() => go('home')} className="flex min-h-[48px] min-w-0 items-center gap-2" aria-label={s.discreet ? 'Notes, home' : 'Neema, home'}>
+          <button type="button" onClick={() => go('home')} className="flex min-h-[48px] min-w-0 items-center gap-2" aria-label={tr(s.discreet ? 'Notes, home' : 'Neema, home')}>
             {s.discreet ? (
               <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#8A8FA3] text-white">
                 <NotebookText className="h-5 w-5" />
@@ -112,14 +113,14 @@ function NeemaShell({ user, pregnancy, onLogout, extras, onPersist, profileFacts
               <img src={emblem} alt="" className="h-10 w-10 flex-none rounded-xl object-cover" />
             )}
             <span className={cn('text-xl font-bold leading-6', s.discreet ? 'text-neema-ink' : 'text-neema-dark')}>
-              {s.discreet ? 'Notes' : 'Neema'}
+              {tr(s.discreet ? 'Notes' : 'Neema')}
             </span>
           </button>
           <div className="flex items-center gap-1.5">
             <SosPill onClick={() => s.openSos()} />
             <button
               type="button"
-              aria-label="Notifications"
+              aria-label={tr("Notifications")}
               onClick={() => s.setNotifOpen(!s.notifOpen)}
               className="neema-press flex h-12 w-12 items-center justify-center rounded-full bg-white text-neema-ink shadow-sm"
             >
@@ -127,15 +128,15 @@ function NeemaShell({ user, pregnancy, onLogout, extras, onPersist, profileFacts
             </button>
             <button
               type="button"
-              aria-label={t.openProfile}
-              title={`${firstName} · ${t.myProfile}`}
+              aria-label={tr(t.openProfile)}
+              title={`${tr(firstName)} · ${t.myProfile}`}
               onClick={() => go('profile')}
               className={cn(
                 'neema-press flex h-12 w-12 flex-none items-center justify-center rounded-full border-2 bg-gradient-to-br from-neema-primary to-neema-dark text-base font-bold text-white shadow-sm',
                 s.tab === 'profile' && !extra ? 'border-neema-ochre' : 'border-white',
               )}
             >
-              {initials}
+              {tr(initials)}
             </button>
           </div>
         </header>
@@ -146,10 +147,10 @@ function NeemaShell({ user, pregnancy, onLogout, extras, onPersist, profileFacts
             <div className="flex min-h-0 flex-1 flex-col">
               <div className="flex flex-none items-center gap-2 border-b border-neema-line bg-white px-2 py-1">
                 <button type="button" onClick={() => setExtraId(null)} className="flex min-h-[48px] items-center gap-1 px-2 font-semibold text-neema-dark">
-                  <ChevronLeft className="h-5 w-5" /> {s.tab === 'profile' ? 'Back to Profile' : 'Back'}
+                  <ChevronLeft className="h-5 w-5" /> {tr(s.tab === 'profile' ? 'Back to Profile' : 'Back')}
                 </button>
               </div>
-              <div key={extra.id} className="neema-fade min-h-0 flex-1 overflow-y-auto">{extra.render({ goTab: go })}</div>
+              <div key={extra.id} className="neema-fade min-h-0 flex-1 overflow-y-auto">{tr(extra.render({ goTab: go }))}</div>
             </div>
           ) : (
             <div key={s.tab} className="neema-fade flex min-h-0 flex-1 flex-col">
@@ -166,7 +167,8 @@ function NeemaShell({ user, pregnancy, onLogout, extras, onPersist, profileFacts
         </main>
 
         {/* Tab bar: the active tab sits on a soft pill that slides in */}
-        <nav aria-label="Main" className={cn('grid flex-none border-t border-neema-line bg-white px-1 pb-[max(10px,env(safe-area-inset-bottom))] pt-1.5', tabs.length === 4 ? 'grid-cols-4' : 'grid-cols-5')}>
+        <nav aria-label={tr("Main")} className="grid flex-none border-t border-neema-line bg-white px-1 pb-[max(10px,env(safe-area-inset-bottom))] pt-1.5"
+          style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map(({ id, label, Icon }) => {
             const on = s.tab === id && !extra;
             return (
@@ -180,7 +182,7 @@ function NeemaShell({ user, pregnancy, onLogout, extras, onPersist, profileFacts
                 <span className={cn('flex h-8 w-14 items-center justify-center rounded-full transition-all duration-300', on ? 'scale-100 bg-neema-primary-soft' : 'scale-90 bg-transparent')}>
                   <Icon className={cn('h-[22px] w-[22px] transition-transform duration-300', on && '-translate-y-px')} strokeWidth={on ? 2.4 : 2} />
                 </span>
-                {label}
+                {tr(label)}
               </button>
             );
           })}

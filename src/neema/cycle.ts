@@ -1,10 +1,11 @@
+import { locale } from '@/i18n';
 /** Cycle and method date maths, shared by Home and the Planning tab. All results are estimates. */
 export const DAY = 86_400_000;
 
 export const isoDate = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 export const todayIso = () => isoDate(new Date());
-export const fmtShort = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-export const fmtLong = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+export const fmtShort = (d: Date) => d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+export const fmtLong = (d: Date) => d.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' });
 const midnight = (d = new Date()) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 const fromIso = (s: string) => new Date(s + 'T00:00:00');
 export const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY);

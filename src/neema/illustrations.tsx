@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 /**
  * Small hand-drawn style illustrations for the Body & skin screens, in Neema's palette.
  * Pure SVG: no photos, no brands, light enough for slow connections.
@@ -13,7 +14,7 @@ export function FadeTimeline() {
     { label: '12 months', mark: '#C9A58C', width: 1.6, opacity: 0.7 },
   ];
   return (
-    <svg viewBox="0 0 320 132" role="img" aria-label="Stretch marks fade over time: dark now, lighter at 6 months, pale and thin at 12 months" className="h-auto w-full">
+    <svg viewBox="0 0 320 132" role="img" aria-label={tr("Stretch marks fade over time: dark now, lighter at 6 months, pale and thin at 12 months")} className="h-auto w-full">
       {stages.map((st, i) => {
         const x = 8 + i * 106;
         return (
@@ -22,7 +23,7 @@ export function FadeTimeline() {
             {[26, 44, 62, 78].map((y, k) => (
               <path key={y} d={`M${x + 14 + (k % 2) * 6} ${y} q 16 -7 32 0 t 32 0`} fill="none" stroke={st.mark} strokeWidth={st.width} strokeLinecap="round" opacity={st.opacity} />
             ))}
-            <text x={x + 46} y={118} textAnchor="middle" fontSize="13" fontWeight="600" fill="#2B2D42" fontFamily="Inter, sans-serif">{st.label}</text>
+            <text x={x + 46} y={118} textAnchor="middle" fontSize="13" fontWeight="600" fill="#2B2D42" fontFamily="Inter, sans-serif">{tr(st.label)}</text>
             {i < 2 && <path d={`M${x + 96} 51 l 7 0`} stroke="#D95D39" strokeWidth="2.5" strokeLinecap="round" />}
           </g>
         );

@@ -3,6 +3,7 @@ import { KB } from './data';
 import type { JourneyId, Lang } from './data';
 import type { MyMethod } from './cycle';
 import type { EmergencyContact } from './contacts';
+import { setLanguage, useLang, tr } from '@/i18n';
 
 /** Baby feeds counted for one day. */
 export type Feeds = { date: string; count: number; last: 'left' | 'right' | '' };
@@ -51,7 +52,10 @@ function usePersisted<T>(key: PersistedKey, initial: T, seed?: PersistedState): 
 function useNeemaState(seed?: PersistedState) {
   const [tab, setTab] = useState<TabId>('home');
   const [discreet, setDiscreet] = usePersisted('discreet', false, seed);
-  const [lang, setLang] = usePersisted<Lang>('lang', 'en', seed);
+  // Language is shared with the landing and sign-up screens; a value saved in the account wins.
+  const lang = useLang();
+  const setLang = setLanguage as Dispatch<SetStateAction<Lang>>;
+  useEffect(() => { if (seed?.lang === 'en' || seed?.lang === 'fr') setLanguage(seed.lang); }, [seed?.lang]);
   const [journey, setJourney] = usePersisted<JourneyId>('journey', 'preg', seed);
   const [city, setCity] = usePersisted('city', '', seed);
   const [country, setCountry] = usePersisted('country', 'Cameroon', seed);
@@ -152,7 +156,7 @@ const NeemaContext = createContext<NeemaStore | null>(null);
 
 export function NeemaProvider({ children, seed }: { children: ReactNode; seed?: PersistedState }) {
   const store = useNeemaState(seed);
-  return <NeemaContext.Provider value={store}>{children}</NeemaContext.Provider>;
+  return <NeemaContext.Provider value={store}>{tr(children)}</NeemaContext.Provider>;
 }
 
 export function useNeema() {

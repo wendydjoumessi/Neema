@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import { ArrowRight, ShieldCheck, Lock, WifiOff } from 'lucide-react';
 import heroImage from '@/assets/hero-pregnant-new.jpg';
 
@@ -20,23 +21,21 @@ export function HeroSection({ onGetStarted, scrollToSection }: HeroSectionProps)
         <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
           <div>
             <h1 className="neema-rise font-sans text-4xl font-bold leading-[1.15] tracking-normal text-neema-ink md:text-5xl lg:text-[56px]">
-              Care for every stage, <span className="text-neema-dark">from planning to after birth.</span>
+              {tr("Care for every stage, ")}<span className="text-neema-dark">{tr("from planning to after birth.")}</span>
             </h1>
             <p style={{ animationDelay: '120ms' }} className="neema-rise mt-5 max-w-xl text-lg leading-relaxed text-neema-muted-strong md:text-xl">
-              Neema is a free companion for pregnancy, the months after birth and family planning. Local, medically reviewed guidance week by week, an assistant that answers your questions, and help one tap away when something feels wrong.
-            </p>
+              {tr("Neema is a free companion for pregnancy, the months after birth and family planning. Local, medically reviewed guidance week by week, an assistant that answers your questions, and help one tap away when something feels wrong.")}</p>
             <div style={{ animationDelay: '240ms' }} className="neema-rise mt-8 flex flex-col gap-3 sm:flex-row">
               <button type="button" onClick={onGetStarted} className="neema-glow neema-shine group inline-flex min-h-[56px] items-center justify-center gap-2 rounded-xl bg-neema-dark px-7 text-lg font-semibold text-white transition-transform duration-150 active:scale-[0.98]">
-                Start free <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+                {tr("Start free ")}<ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
               </button>
               <button type="button" onClick={() => scrollToSection('services-section')} className="inline-flex min-h-[56px] items-center justify-center rounded-xl border border-neema-border bg-white px-7 text-lg font-semibold text-neema-ink">
-                See all services
-              </button>
+                {tr("See all services")}</button>
             </div>
             <ul className="mt-8 grid gap-2.5 text-neema-ink sm:grid-cols-3">
               {([[ShieldCheck, 'Medically reviewed'], [Lock, 'Private & discreet'], [WifiOff, 'Works offline, SMS backup']] as const).map(([Icon, label], i) => (
                 <li key={label} style={{ animationDelay: `${380 + i * 90}ms` }} className="neema-rise flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-neema-success-soft"><Icon className="h-5 w-5 text-neema-success-ink" /></span>{label}
+                  <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-neema-success-soft"><Icon className="h-5 w-5 text-neema-success-ink" /></span>{tr(label)}
                 </li>
               ))}
             </ul>
@@ -47,7 +46,7 @@ export function HeroSection({ onGetStarted, scrollToSection }: HeroSectionProps)
             <div aria-hidden="true" className="neema-drift-slow absolute -bottom-6 -left-4 h-28 w-28 rounded-full bg-neema-ochre/30" />
             <img
               src={heroImage}
-              alt="A smiling pregnant woman using the Neema app at home"
+              alt={tr("A smiling pregnant woman using the Neema app at home")}
               className="neema-photo-in relative aspect-[4/3] w-full rounded-3xl object-cover shadow-xl lg:aspect-[4/5]"
             />
             <div className="neema-card-in absolute bottom-4 left-4 right-4 sm:left-auto sm:w-72">
@@ -57,8 +56,8 @@ export function HeroSection({ onGetStarted, scrollToSection }: HeroSectionProps)
                   <span className="relative h-3 w-3 rounded-full bg-neema-primary" />
                 </span>
                 <div>
-                  <div className="text-[13px] font-bold uppercase tracking-[0.08em] text-neema-dark">Week 24 · Trimester 2</div>
-                  <div className="mt-1 font-semibold text-neema-ink">Baby can hear your voice. Talk, sing or pray aloud.</div>
+                  <div className="text-[13px] font-bold uppercase tracking-[0.08em] text-neema-dark">{tr("Week 24 · Trimester 2")}</div>
+                  <div className="mt-1 font-semibold text-neema-ink">{tr("Baby can hear your voice. Talk, sing or pray aloud.")}</div>
                 </div>
               </div>
             </div>

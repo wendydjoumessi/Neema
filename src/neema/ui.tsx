@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import { ReactNode } from 'react';
 import { Check, MapPin, Sun } from 'lucide-react';
 import { REGIONAL_ACTIVITY, zoneFor } from './location';
@@ -9,31 +10,31 @@ export const DISCLAIMER =
 export function Disclaimer({ className }: { className?: string }) {
   return (
     <p className={cn('rounded-xl bg-neema-cream px-3 py-2 text-[13px] font-medium leading-[18px] text-neema-muted-strong', className)}>
-      {DISCLAIMER}
+      {tr(DISCLAIMER)}
     </p>
   );
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <section className={cn('rounded-2xl bg-white p-5 shadow-neema-card', className)}>{children}</section>;
+  return <section className={cn('rounded-2xl bg-white p-5 shadow-neema-card', className)}>{tr(children)}</section>;
 }
 
 export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn('text-[13px] font-semibold uppercase leading-[18px] text-neema-muted', className)}>{children}</div>;
+  return <div className={cn('text-[13px] font-semibold uppercase leading-[18px] text-neema-muted', className)}>{tr(children)}</div>;
 }
 
 export function H1({ children }: { children: ReactNode }) {
-  return <h1 className="text-2xl font-bold leading-8 text-neema-ink">{children}</h1>;
+  return <h1 className="text-2xl font-bold leading-8 text-neema-ink">{tr(children)}</h1>;
 }
 
 export function H2({ children, className }: { children: ReactNode; className?: string }) {
-  return <h2 className={cn('text-lg font-semibold leading-6 text-neema-ink', className)}>{children}</h2>;
+  return <h2 className={cn('text-lg font-semibold leading-6 text-neema-ink', className)}>{tr(children)}</h2>;
 }
 
 export function Pill({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-semibold leading-[18px]', className)}>
-      {children}
+      {tr(children)}
     </span>
   );
 }
@@ -74,8 +75,8 @@ export function SwitchRow({ label, sub, on, onToggle, className }: { label: stri
       className={cn('flex min-h-[48px] w-full items-center justify-between gap-3 text-left text-neema-ink', className)}
     >
       <span className="flex flex-col">
-        <span className="font-semibold">{label}</span>
-        {sub && <span className="text-sm leading-5 text-neema-muted">{sub}</span>}
+        <span className="font-semibold">{tr(label)}</span>
+        {sub && <span className="text-sm leading-5 text-neema-muted">{tr(sub)}</span>}
       </span>
       <Switch on={on} />
     </button>
@@ -94,7 +95,7 @@ export function Segmented<T extends string | number>({
   className?: string;
 }) {
   return (
-    <div role={role} aria-label={label} className={cn('grid gap-1.5 rounded-[14px] bg-neema-sand p-1', className)} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div role={role} aria-label={tr(label)} className={cn('grid gap-1.5 rounded-[14px] bg-neema-sand p-1', className)} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
       {options.map((o) => {
         const on = o.id === value;
         return (
@@ -110,7 +111,7 @@ export function Segmented<T extends string | number>({
               on ? 'bg-white text-neema-dark shadow-sm' : 'bg-transparent text-neema-ink',
             )}
           >
-            {o.label}
+            {tr(o.label)}
           </button>
         );
       })}
@@ -129,7 +130,7 @@ export function PrimaryButton({ children, onClick, disabled, className }: { chil
         className,
       )}
     >
-      {children}
+      {tr(children)}
     </button>
   );
 }
@@ -141,7 +142,7 @@ export function OutlineButton({ children, onClick, className }: { children: Reac
       onClick={onClick}
       className={cn('flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-neema-border bg-white px-4 text-base font-semibold text-neema-ink active:scale-[0.98]', className)}
     >
-      {children}
+      {tr(children)}
     </button>
   );
 }
@@ -152,10 +153,10 @@ export function SosPill({ onClick, label = 'SOS', className }: { onClick: () => 
     <button
       type="button"
       onClick={onClick}
-      aria-label="SOS emergency help"
+      aria-label={tr("SOS emergency help")}
       className={cn('flex h-12 min-w-[72px] items-center justify-center gap-1.5 rounded-full border-[1.5px] border-neema-sos bg-neema-sos-soft px-3.5 text-sm font-bold tracking-wider text-neema-sos', className)}
     >
-      {label}
+      {tr(label)}
     </button>
   );
 }
@@ -168,20 +169,20 @@ export function RegionalActivityTips({ country, region, onSetRegion }: { country
     return (
       <button type="button" onClick={onSetRegion} className="neema-press flex min-h-[52px] items-center gap-2.5 rounded-2xl bg-neema-cream px-3.5 py-2.5 text-left text-[15px] leading-[21px]">
         <MapPin className="h-5 w-5 flex-none text-neema-dark" aria-hidden="true" />
-        <span>Add your region in your profile for exercise tips that suit your weather.</span>
+        <span>{tr("Add your region in your profile for exercise tips that suit your weather.")}</span>
       </button>
     );
   }
   const a = REGIONAL_ACTIVITY[zone];
   return (
-    <section className="flex flex-col gap-2 rounded-2xl bg-neema-ochre-soft p-3.5" aria-label={`Exercise tips for ${region}`}>
+    <section className="flex flex-col gap-2 rounded-2xl bg-neema-ochre-soft p-3.5" aria-label={tr(`Exercise tips for ${region}`)}>
       <div className="flex items-center gap-2 font-semibold text-neema-ochre-ink">
-        <Sun className="h-5 w-5" aria-hidden="true" /> {a.title} in {region}
+        <Sun className="h-5 w-5" aria-hidden="true" /> {tr(a.title)} {tr(" in ")}{tr(region)}
       </div>
       <ul className="flex flex-col gap-1.5">
         {a.tips.map((t) => (
           <li key={t} className="flex items-start gap-2 text-[15px] leading-[21px]">
-            <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 flex-none rounded-full bg-neema-ochre" />{t}
+            <span aria-hidden="true" className="mt-2 h-1.5 w-1.5 flex-none rounded-full bg-neema-ochre" />{tr(t)}
           </li>
         ))}
       </ul>

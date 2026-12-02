@@ -1,3 +1,4 @@
+import { tr } from '@/i18n';
 import { ElementType, ReactNode, useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -17,7 +18,7 @@ export function ScrollReveal({ children, className, delay = 0, as: Tag = 'div' }
   }, []);
   return (
     <Tag ref={ref} className={cn('neema-reveal', visible && 'is-visible', className)} style={{ ['--reveal-delay' as string]: `${delay}ms` }}>
-      {children}
+      {tr(children)}
     </Tag>
   );
 }
