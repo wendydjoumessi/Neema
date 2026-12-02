@@ -1,16 +1,16 @@
 import { LanguageSwitch } from '@/i18n/LanguageSwitch';
 import { tr } from '@/i18n';
 import { useRef, useState } from 'react';
-import { Mail, Lock, User as UserIcon, ArrowLeft, Eye, EyeOff, ShieldCheck, LoaderCircle, MapPin, Globe2, Map as MapIcon, Home, ChevronDown } from 'lucide-react';
+import { Mail, Lock, User as UserIcon, ArrowLeft, Eye, EyeOff, ShieldCheck, LoaderCircle, MapPin, Globe2, Map as MapIcon, Home, ChevronDown, KeyRound, HeartHandshake, Link2 } from 'lucide-react';
 import { CAMEROON, COUNTRIES, REGIONS } from '@/neema/location';
 import { cn } from '@/lib/utils';
 import { Segmented } from '@/neema/ui';
 import { PregnantArt, SupportArt } from '@/neema/art';
 import { User } from '@/types/pregnancy';
-import { friendlyError, requestPasswordReset, signInAs, signUp, type Journey } from '@/lib/account';
+import { friendlyError, requestPasswordReset, signInAs, signUp, signUpPartner, type Journey } from '@/lib/account';
 import logo from '@/assets/logo.png';
 import { Button } from '@/components/ui/button';
-import { fieldErrors, signupSchema } from '@/lib/form-validation';
+import { fieldErrors, partnerSignupSchema, RELATIONSHIPS, signupSchema, type Relationship } from '@/lib/form-validation';
 import { toast } from 'sonner';
 
 interface AuthScreenProps {
@@ -25,6 +25,10 @@ interface AuthScreenProps {
 }
 
 type Mode = 'login' | 'signup' | 'forgot';
+
+const RELATIONSHIP_LABEL: Record<Relationship, string> = {
+  partner: 'Husband or partner', mother: 'Mother', sister: 'Sister', friend: 'Friend', other: 'Other family',
+};
 
 export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }: AuthScreenProps) {
   const [showPassword, setShowPassword] = useState(false);
@@ -43,6 +47,9 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
   const [country, setCountry] = useState<string>(CAMEROON);
   const [region, setRegion] = useState('');
   const [city, setCity] = useState('');
+  const [relationship, setRelationship] = useState<Relationship | ''>('');
+  const [inviteCode, setInviteCode] = useState('');
+  const isPartner = defaultRole === 'partner';
 
   const run = async (fn: () => Promise<void>) => {
     if (pending.current) return;
@@ -73,6 +80,7 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
     if (pending.current) return;
     setError('');
     setNotice('');
+    if (isPartner) { handlePartnerSignup(); return; }
     const result = signupSchema.safeParse({ name: signupName, email: signupEmail, password: signupPassword, country, region, city });
     if (!result.success) {
       const errors = fieldErrors(result.error);
@@ -91,6 +99,31 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
         setMode('login');
         setNotice(`Sign-up received. Check ${v.email} for your confirmation link (including spam). Confirm your email, then log in to save your pregnancy details.`);
       } else if (user) {
+        toast.success(tr('Your account is ready. You’re signed in.'));
+        onSignedIn(user.id);
+      }
+    });
+  };
+
+  const handlePartnerSignup = () => {
+    const result = partnerSignupSchema.safeParse({ name: signupName, relationship, email: signupEmail, password: signupPassword, code: inviteCode });
+    if (!result.success) {
+      const errors = fieldErrors(result.error);
+      setValidation(errors);
+      document.getElementById(`signup-${Object.keys(errors)[0]}`)?.focus();
+      return;
+    }
+    setValidation({});
+    run(async () => {
+      const v = result.data as Parameters<typeof signUpPartner>[0];
+      const { user, needsConfirmation } = await signUpPartner(v);
+      if (!user) throw new Error('Account creation did not return a user');
+      setSignupPassword('');
+      if (needsConfirmation) {
+        setLoginEmail(v.email);
+        setMode('login');
+        setNotice(`Sign-up received. Check ${v.email} for your confirmation link (including spam). Confirm your email, then log in.`);
+      } else {
         toast.success(tr('Your account is ready. You’re signed in.'));
         onSignedIn(user.id);
       }
@@ -176,7 +209,7 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
           <div className="relative mt-5 flex items-end gap-3">
             <div key={mode} className="neema-rise min-w-0 flex-1">
               <div className="text-[13px] font-semibold uppercase tracking-[0.08em] text-neema-dark">{tr(defaultRole === 'mother' ? "Mother’s account" : "Support person’s account")}</div>
-              <h1 className="font-sans mt-2 text-3xl font-bold leading-tight">{tr(mode === 'forgot' ? 'Reset your password' : isLogin ? 'Welcome back' : 'Create your account')}</h1>
+              <h1 className="font-sans mt-2 text-3xl font-bold leading-tight">{tr(mode === 'forgot' ? 'Reset your password' : isLogin ? 'Welcome back' : isPartner ? 'Join her on Neema' : 'Create your account')}</h1>
               <p className="mt-2 text-lg text-neema-muted-strong">
                 {tr(defaultRole === 'mother' ? 'Your pregnancy and family care, in one place.' : 'Stay close and support the mother.')}
               </p>
@@ -210,6 +243,42 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
               {field('login-password', 'Password', Lock, { type: pwType, placeholder: 'Your password', value: loginPassword, onChange: (e) => setLoginPassword(e.target.value), autoComplete: 'current-password' }, true)}
               <button type="button" onClick={() => switchMode('forgot')} className="-mt-1 self-end min-h-[48px] px-1 text-[15px] font-semibold text-neema-dark hover:underline">{tr("Forgot password?")}</button>
               <SubmitBtn loading={isLoading} pendingText="Logging in…">{tr("Log in")}</SubmitBtn>
+              {isPartner && (
+                <p className="flex items-start gap-2.5 rounded-2xl bg-neema-lilac px-4 py-3 text-[15px] leading-[21px]">
+                  <Link2 aria-hidden="true" className="mt-0.5 h-5 w-5 flex-none text-neema-lilac-ink" />
+                  <span><span className="font-semibold">{tr("New here?")}</span> {tr("Ask her for her Neema code, then tap Sign up. Your account stays separate from hers.")}</span>
+                </p>
+              )}
+            </form>
+          ) : isPartner ? (
+            <form noValidate onSubmit={handleSignup} className="flex flex-col gap-4">
+              <div className="flex items-start gap-3 rounded-2xl bg-neema-lilac p-4">
+                <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-white text-neema-lilac-ink"><HeartHandshake className="h-5 w-5" /></span>
+                <p className="text-[15px] leading-[21px]">{tr("You get your own account. She chooses what to share with you, and can stop at any time. You can’t see her private notes or health details.")}</p>
+              </div>
+              {field('signup-name', 'Your full name', UserIcon, { type: 'text', placeholder: 'e.g. Paul Fouda', value: signupName, onChange: (e) => setSignupName(e.target.value), autoComplete: 'name', maxLength: 120 })}
+              <fieldset className="flex flex-col gap-2" aria-describedby={validation.relationship ? 'signup-relationship-error' : undefined}>
+                <legend className="mb-1.5 text-[13px] font-semibold text-neema-ink">{tr("You are her…")}</legend>
+                <div id="signup-relationship" tabIndex={-1} role="radiogroup" aria-label={tr("You are her…")} className="flex flex-wrap gap-2">
+                  {RELATIONSHIPS.map((r) => (
+                    <button key={r} type="button" role="radio" aria-checked={relationship === r} disabled={isLoading}
+                      onClick={() => { setRelationship(r); setValidation((c) => { const n = { ...c }; delete n.relationship; return n; }); }}
+                      className={cn('min-h-[44px] rounded-full border px-4 text-[15px] font-semibold transition-colors duration-150',
+                        relationship === r ? 'border-neema-dark bg-neema-dark text-neema-cream' : 'border-neema-border bg-white text-neema-ink hover:border-neema-primary')}>
+                      {tr(RELATIONSHIP_LABEL[r])}
+                    </button>
+                  ))}
+                </div>
+                {validation.relationship && <p id="signup-relationship-error" role="alert" className="text-sm font-medium text-neema-dark">{tr(validation.relationship)}</p>}
+              </fieldset>
+              {field('signup-email', 'Email', Mail, { type: 'email', placeholder: 'you@example.com', value: signupEmail, onChange: (e) => setSignupEmail(e.target.value), autoComplete: 'email', maxLength: 254 })}
+              {field('signup-password', 'Password', Lock, { type: pwType, placeholder: 'Create a password', value: signupPassword, onChange: (e) => setSignupPassword(e.target.value), autoComplete: 'new-password', minLength: 6 }, true)}
+              <p id="password-help" className="text-sm text-neema-muted-strong">{tr("Use at least 6 characters and a password you haven’t used elsewhere.")}</p>
+              <div className="flex flex-col gap-3 rounded-2xl bg-neema-cream p-4">
+                {field('signup-code', 'Her invite code (optional)', KeyRound, { type: 'text', placeholder: 'K7P4MX', value: inviteCode, onChange: (e) => setInviteCode(e.target.value.toUpperCase()), autoComplete: 'off', autoCapitalize: 'characters', spellCheck: false, maxLength: 9, required: false, className: cn(inputCls, 'font-mono tracking-[0.25em] uppercase') })}
+                <p className="text-sm text-neema-muted-strong">{tr("She finds it in Neema: Profile › Invite a support person. No code yet? You can add it after you sign up.")}</p>
+              </div>
+              <SubmitBtn loading={isLoading} pendingText="Creating your account…">{tr("Create my support account")}</SubmitBtn>
             </form>
           ) : (
             <form noValidate onSubmit={handleSignup} className="flex flex-col gap-4">
@@ -240,8 +309,8 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
         </div>
         <button type="button" disabled={isLoading} onClick={handleGuestLogin}
           className="neema-press flex min-h-[52px] w-full items-center justify-center rounded-xl border border-neema-border bg-white px-4 font-semibold text-neema-ink transition-transform duration-150 active:scale-[0.98]">
-          {tr("Continue as guest")}</button>
-        <p className="mt-2 text-center text-[15px] text-neema-muted-strong">{tr("As a guest, nothing is saved when you close Neema.")}</p>
+          {tr(isPartner ? 'Look around with sample information' : 'Continue as guest')}</button>
+        <p className="mt-2 text-center text-[15px] text-neema-muted-strong">{tr(isPartner ? 'Nothing is shared and nothing is saved.' : 'As a guest, nothing is saved when you close Neema.')}</p>
 
         <p className="mt-auto flex items-start justify-center gap-2 pt-8 text-center text-sm text-neema-muted-strong">
           <ShieldCheck className="mt-0.5 h-4 w-4 flex-none text-neema-success-ink" />

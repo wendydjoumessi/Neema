@@ -29,11 +29,12 @@ import type { EmergencyContact } from '@/neema/contacts';
 import { BirthScreen } from '@/components/screens/BirthScreen';
 import {
   CONSENT_VERSION, exportMyData, loadAccount, notPregnant, pregnancyFromRow, requestDeletion, saveAppState, saveBirth, saveContacts, saveConsent,
-  saveMedicalProfile, savePregnancy, saveProfile, signOut, isSessionExpired, type Account, type Journey, type PregnancyRow, type Profile,
+  saveMedicalProfile, savePregnancy, saveProfile, signOut, isSessionExpired, loadSharedView, redeemPartnerInvite, endPartnerLink, friendlyError, type Account, type Journey, type PregnancyRow, type Profile,
 } from '@/lib/account';
 import { MedicineSafety } from '@/components/screens/MedicineSafety';
+import { PartnerLinkScreen } from '@/components/screens/PartnerLinkScreen';
 
-type Screen = 'loading' | 'error' | 'landing' | 'contact' | 'onboarding' | 'journey' | 'auth' | 'consent' | 'setup' | 'birth' | 'medical' | 'main' | 'new-password';
+type Screen = 'loading' | 'error' | 'partner-link' | 'landing' | 'contact' | 'onboarding' | 'journey' | 'auth' | 'consent' | 'setup' | 'birth' | 'medical' | 'main' | 'new-password';
 
 const DAY = 86_400_000;
 const samplePartnerPregnancy = (userId: string): PregnancyData => ({
@@ -58,19 +59,60 @@ function AppFlow() {
   const [account, setAccount] = useState<Account | null>(null);
   const [pregnancy, setPregnancy] = useState<PregnancyData | null>(null);
   const [isPartnerMode, setIsPartnerMode] = useState(false);
+  /** Support person: the linked mother's first name, and a message for the link screen. */
+  const [motherName, setMotherName] = useState('');
+  const [partnerNotice, setPartnerNotice] = useState('');
+  const [partnerRel, setPartnerRel] = useState('other');
   const [checklist, setChecklist] = useState(defaultChecklist);
   const [setupError, setSetupError] = useState('');
   /** Last contacts list saved to the account, so unchanged lists aren't rewritten. */
   const savedContacts = useRef('[]');
   const recovering = useRef(typeof window !== 'undefined' && window.location.hash.includes('type=recovery'));
 
-  const goMain = (acc: Account | null, role: 'mother' | 'partner', id: string) => {
-    if (role === 'partner') {
-      // TODO: show the linked mother's shared data once partner linking is built.
-      setIsPartnerMode(true);
-      setPregnancy(samplePartnerPregnancy(id));
+  const showPartnerSample = (id: string) => {
+    setIsPartnerMode(true);
+    setMotherName('');
+    setPregnancy(samplePartnerPregnancy(id));
+    setActiveTab('home');
+    setCurrentScreen('main');
+  };
+
+  /** Support person: open the mother's shared summary, using a code saved at sign-up if not linked yet. */
+  const openPartner = async (id: string) => {
+    setCurrentScreen('loading');
+    setIsPartnerMode(true);
+    try {
+      const { data } = await supabase.auth.getUser();
+      const rel = (data.user?.user_metadata?.relationship as string) || 'other';
+      setPartnerRel(rel);
+      let view = await loadSharedView();
+      if (!view) {
+        const saved = data.user?.user_metadata?.invite_code as string | undefined;
+        if (saved) {
+          try {
+            await redeemPartnerInvite(saved, rel);
+            view = await loadSharedView();
+          } catch (e) {
+            setPartnerNotice(friendlyError(e));
+          }
+          // A saved code is used once, then forgotten.
+          await supabase.auth.updateUser({ data: { invite_code: null } }).catch(() => undefined);
+        }
+      }
+      if (!view) { setCurrentScreen('partner-link'); return; }
+      setPartnerNotice('');
+      setMotherName(view.motherName);
+      setPregnancy(view.pregnancy ? pregnancyFromRow(view.pregnancy) : samplePartnerPregnancy(id));
       setActiveTab('home');
       setCurrentScreen('main');
+    } catch {
+      setCurrentScreen('error');
+    }
+  };
+
+  const goMain = (acc: Account | null, role: 'mother' | 'partner', id: string) => {
+    if (role === 'partner') {
+      if (acc) openPartner(id); else showPartnerSample(id);
       return;
     }
     setIsPartnerMode(false);
@@ -221,6 +263,8 @@ function AppFlow() {
     setAccount(null);
     setPregnancy(null);
     setIsPartnerMode(false);
+    setMotherName('');
+    setPartnerNotice('');
     setCurrentScreen('landing');
   };
 
@@ -350,6 +394,19 @@ function AppFlow() {
     );
   }
 
+  if (currentScreen === 'partner-link' && userId) {
+    return (
+      <PartnerLinkScreen
+        name={(user?.name || '').split(' ')[0]}
+        relationship={partnerRel}
+        notice={partnerNotice}
+        onLinked={() => openPartner(userId)}
+        onExplore={() => showPartnerSample(userId)}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
   if (currentScreen === 'consent') {
     return <ConsentScreen role={user?.role ?? selectedRole} onAccept={handleConsent} onBack={handleLogout} />;
   }
@@ -423,7 +480,7 @@ function AppFlow() {
     switch (activeTab) {
       case 'home':
         return isPartnerMode 
-          ? <PartnerDashboard pregnancy={pregnancy} onNavigate={handleNavigate} />
+          ? <PartnerDashboard pregnancy={pregnancy} motherName={motherName} onNavigate={handleNavigate} />
           : <DashboardScreen pregnancy={pregnancy} onNavigate={handleNavigate} />;
       case 'tracking':
         return <WeeklyTrackingScreen pregnancy={pregnancy} />;
@@ -443,11 +500,15 @@ function AppFlow() {
             isPartnerMode={isPartnerMode}
             onTogglePartnerMode={() => setIsPartnerMode(!isPartnerMode)}
             onLogout={handleLogout}
+            motherName={motherName}
+            signedIn={!!userId}
+            onEnterCode={() => { setPartnerNotice(''); setCurrentScreen('partner-link'); }}
+            onEndLink={async () => { await endPartnerLink(); setPartnerNotice(''); setMotherName(''); setCurrentScreen('partner-link'); }}
           />
         );
       default:
         return isPartnerMode 
-          ? <PartnerDashboard pregnancy={pregnancy} onNavigate={handleNavigate} />
+          ? <PartnerDashboard pregnancy={pregnancy} motherName={motherName} onNavigate={handleNavigate} />
           : <DashboardScreen pregnancy={pregnancy} onNavigate={handleNavigate} />;
     }
   };

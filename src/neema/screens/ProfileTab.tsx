@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import type { PregnancyData, User } from '@/types/pregnancy';
 import { JOURNEYS, T } from '../data';
 import { EmergencyContactsCard } from './EmergencyContacts';
+import { InvitePartnerCard } from './InvitePartner';
 import { useNeema } from '../store';
 import type { AccountActions, ExtraScreen } from '../NeemaApp';
 import { Card, H1, H2, Segmented, SwitchRow } from '../ui';
@@ -245,6 +246,8 @@ export function ProfileTab({
       )}
 
       <div id="emergency-contacts"><EmergencyContactsCard title={tr(t.contacts)} /></div>
+
+      <div id="invite-partner"><InvitePartnerCard signedIn={!!account} /></div>
 
       <Card className="flex flex-col gap-2.5 px-5 pb-5 pt-4">
         <H2>{tr(t.data)}</H2>

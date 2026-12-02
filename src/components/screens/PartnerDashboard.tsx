@@ -10,6 +10,8 @@ import { Card, CheckBox, H2 } from '@/neema/ui';
 
 interface PartnerDashboardProps {
   pregnancy: PregnancyData;
+  /** The linked mother's first name (empty when showing sample information). */
+  motherName?: string;
   onNavigate: (screen: string) => void;
 }
 
@@ -31,7 +33,7 @@ const TIPS = [
   'Make sure she sleeps under the treated bed net tonight.',
 ];
 
-export function PartnerDashboard({ pregnancy, onNavigate }: PartnerDashboardProps) {
+export function PartnerDashboard({ pregnancy, motherName = '', onNavigate }: PartnerDashboardProps) {
   const [done, setDone] = useState<Record<string, boolean>>({ visit: true });
   const week = Math.max(1, Math.min(40, pregnancy.currentWeek));
   const daysToGo = Math.max(0, differenceInDays(pregnancy.dueDate, new Date()));
@@ -49,13 +51,13 @@ export function PartnerDashboard({ pregnancy, onNavigate }: PartnerDashboardProp
       {isSample && (
         <div role="status" className="flex items-start gap-2.5 rounded-xl bg-neema-lilac px-3.5 py-3 text-[15px] leading-[22px]">
           <Info className="mt-0.5 h-5 w-5 flex-none text-neema-lilac-ink" />
-          <span>{tr("You’re seeing sample information. When the mother invites you, Neema will show her pregnancy and the updates she chooses to share.")}</span>
+          <span>{tr(motherName ? `${motherName} isn’t sharing a pregnancy with you right now, so you’re seeing sample information.` : 'You’re seeing sample information. When the mother invites you, Neema will show her pregnancy and the updates she chooses to share.')}</span>
         </div>
       )}
 
       <section className="relative flex flex-col gap-3 overflow-hidden rounded-2xl bg-neema-dark p-5 text-white shadow-neema-hero">
         <div aria-hidden="true" className="absolute -right-14 -top-16 h-40 w-40 rounded-full bg-neema-primary" />
-        <span className="relative text-[13px] font-bold uppercase tracking-[0.08em]">{tr("Supporting her · week ")}{week} {tr(" of 40")}</span>
+        <span className="relative text-[13px] font-bold uppercase tracking-[0.08em]">{tr(motherName ? `Supporting ${motherName} · week ${week} of 40` : `Supporting her · week ${week} of 40`)}</span>
         <h1 className="relative text-[32px] font-bold leading-10">{daysToGo} {tr(" days to go")}</h1>
         <span className="relative">{tr("Due ")}{tr(format(pregnancy.dueDate, 'd MMMM yyyy', dfOpts()))}</span>
         <div className="relative h-2.5 overflow-hidden rounded-full bg-white/30" role="img" aria-label={tr(`${progress} percent of pregnancy completed`)}>

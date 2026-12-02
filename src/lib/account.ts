@@ -2,7 +2,7 @@ import type { EmergencyContact } from '@/neema/contacts';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json, Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
 import type { PregnancyData } from '@/types/pregnancy';
-import { emergencyContactSchema, pregnancySetupSchema, signupSchema } from './form-validation';
+import { emergencyContactSchema, inviteCodeSchema, partnerSignupSchema, pregnancySetupSchema, signupSchema, type Relationship } from './form-validation';
 
 export type Profile = Tables<'profiles'>;
 export type MedicalProfile = Tables<'medical_profiles'>;
@@ -33,6 +33,8 @@ export function friendlyError(error: unknown): string {
       : 'This email belongs to a support person’s account. Go back and choose “I’m a support person” to log in. A mother needs her own account: tap Sign up.';
   }
   const msg = (error as { message?: string })?.message ?? '';
+  if (/invalid_code/i.test(msg)) return 'That code didn’t work. Check it with her, or ask her to send a new one: codes last 7 days.';
+  if (/already_linked/i.test(msg)) return 'You’re already linked. To link with someone else, stop sharing first in Profile.';
   if (/invalid login credentials/i.test(msg)) return 'That email and password don’t match. Check them and try again.';
   if (/email not confirmed/i.test(msg)) return 'Please confirm your email first: open the link we sent you.';
   if (/already registered|already exists/i.test(msg)) return 'An account with this email already exists. Log in instead.';
@@ -62,6 +64,21 @@ export async function signUp(input: { name: string; email: string; password: str
   });
   if (error) throw error;
   // With email confirmation on, there is no session until the link is opened.
+  return { user: data.user, needsConfirmation: !data.session };
+}
+
+/** Support-person sign-up. Their code (if any) is kept with the account and used at first log-in. */
+export async function signUpPartner(input: { name: string; relationship: Relationship; email: string; password: string; code: string }) {
+  const v = partnerSignupSchema.parse(input);
+  const { data, error } = await supabase.auth.signUp({
+    email: v.email,
+    password: v.password,
+    options: {
+      data: { full_name: v.name, role: 'partner', relationship: v.relationship, ...(v.code ? { invite_code: v.code } : {}) },
+      emailRedirectTo: window.location.origin,
+    },
+  });
+  if (error) throw error;
   return { user: data.user, needsConfirmation: !data.session };
 }
 
@@ -286,4 +303,53 @@ export function pregnancyFromRow(row: PregnancyRow): PregnancyData {
 /** Stand-in for women who are planning a family and not pregnant. */
 export function notPregnant(userId: string): PregnancyData {
   return { id: 'none', userId, startDate: new Date(), dueDate: new Date(Date.now() + 280 * DAY), currentWeek: 1, trimester: 1 };
+}
+
+// ---------------------------------------------------------------------------
+// Support-person link (like Flo for Partners): she creates a code, they enter it
+// ---------------------------------------------------------------------------
+
+export type PartnerLink = { code: string; expiresAt: Date; linked: boolean; partnerName: string; relationship: string | null };
+export type SharedView = {
+  motherName: string; journey: Journey; sharing: boolean; relationship: string | null;
+  pregnancy: PregnancyRow | null;
+};
+
+export async function createPartnerInvite(): Promise<{ code: string; expiresAt: Date }> {
+  const { data, error } = await supabase.rpc('create_partner_invite');
+  if (error) throw error;
+  const row = data?.[0];
+  if (!row) throw new Error('No code returned');
+  return { code: row.code, expiresAt: new Date(row.expires_at) };
+}
+
+export async function loadMyPartnerLink(): Promise<PartnerLink | null> {
+  const { data, error } = await supabase.rpc('my_partner_link');
+  if (error) throw error;
+  const row = data?.[0];
+  return row ? { code: row.code, expiresAt: new Date(row.expires_at), linked: !!row.accepted_at, partnerName: row.partner_first_name, relationship: row.relationship } : null;
+}
+
+export async function redeemPartnerInvite(code: string, relationship: string) {
+  const clean = inviteCodeSchema.parse(code);
+  if (!clean) throw new Error('invalid_code');
+  const { error } = await supabase.rpc('redeem_partner_invite', { p_code: clean, p_relationship: relationship });
+  if (error) throw error;
+}
+
+export async function endPartnerLink() {
+  const { error } = await supabase.rpc('end_partner_link');
+  if (error) throw error;
+}
+
+/** What the linked mother shares with this support person, or null if not linked. */
+export async function loadSharedView(): Promise<SharedView | null> {
+  const { data, error } = await supabase.rpc('partner_shared_view');
+  if (error) throw error;
+  const r = data?.[0];
+  if (!r) return null;
+  const pregnancy = r.sharing && r.due_date
+    ? ({ id: 'shared', user_id: 'shared', due_date: r.due_date, doctor_due_date: r.doctor_due_date, status: r.status ?? 'active', outcome_date: r.outcome_date, baby_nickname: r.baby_nickname } as PregnancyRow)
+    : null;
+  return { motherName: r.mother_first_name, journey: r.journey, sharing: r.sharing, relationship: r.relationship, pregnancy };
 }
