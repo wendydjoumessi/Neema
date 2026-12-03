@@ -11,6 +11,7 @@ let session: { user: { id: string; email: string; last_sign_in_at?: string } } |
 let signInError: { message: string } | null = null;
 const signIns: string[] = [];
 let signUpGivesSession = true;
+let signUpError: { message: string } | null = null;
 let meta: Record<string, unknown> = {};
 const rpcCalls: { fn: string; args?: unknown }[] = [];
 let sharedView: Record<string, unknown> | null = null;
@@ -71,7 +72,7 @@ vi.mock('@/integrations/supabase/client', () => ({
         session = { user: { id: 'u1', email, last_sign_in_at: new Date().toISOString(), user_metadata: meta } as never };
         return Promise.resolve({ data: { user: session.user, session }, error: null });
       },
-      signUp: (args: unknown) => { signUps.push(args); return Promise.resolve({ data: { user: { id: 'u2' }, session: signUpGivesSession ? { user: { id: 'u2' } } : null }, error: null }); },
+      signUp: (args: unknown) => { if (signUpError) return Promise.resolve({ data: { user: null, session: null }, error: signUpError }); signUps.push(args); return Promise.resolve({ data: { user: { id: 'u2' }, session: signUpGivesSession ? { user: { id: 'u2' } } : null }, error: null }); },
       signOut: () => { session = null; return Promise.resolve({ error: null }); },
       resetPasswordForEmail: () => Promise.resolve({ error: null }),
       updateUser: (u: { data?: Record<string, unknown> }) => { if (u?.data) meta = { ...meta, ...u.data }; return Promise.resolve({ error: null }); },
@@ -111,6 +112,7 @@ beforeEach(() => {
   rpcCalls.length = 0;
   signIns.length = 0;
   signUpGivesSession = true;
+  signUpError = null;
   sharedView = null;
   myLink = null;
   window.localStorage.clear();
@@ -398,6 +400,43 @@ describe('accounts', () => {
     expect(screen.queryByLabelText(/Full name/)).not.toBeInTheDocument();
     expect(meta).not.toHaveProperty('contact_email');
     expect((signUps[0] as { email: string }).email).toBe('awa_b@users.neema.invalid');
+  });
+
+  const openPartnerSignup = async () => {
+    render(<Index />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start free' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    fireEvent.click(screen.getByRole('button', { name: /I’m a support person/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Sign up' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Friend' }));
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'paul' } });
+  };
+
+  it('warns about a leaked password while typing, before the support person submits', async () => {
+    const { createHash } = await import('node:crypto');
+    const hash = createHash('sha1').update('password1').digest('hex').toUpperCase();
+    const fetchMock = vi.fn(async (url: string) => new Response(url.endsWith(hash.slice(0, 5)) ? `${hash.slice(5)}:2413945\r\nABC:0` : '', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await openPartnerSignup();
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password1' } });
+    expect(await screen.findByText('This password is on a list of leaked passwords.', {}, { timeout: 2000 })).toBeInTheDocument();
+    // Only the first 5 characters of the hash ever leave the phone.
+    expect(fetchMock.mock.calls[0][0]).toBe(`https://api.pwnedpasswords.com/range/${hash.slice(0, 5)}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Create my support account' }));
+    expect(await screen.findByText(/appeared in a data breach/)).toBeInTheDocument();
+    expect(signUps).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'mango-river-27' } });
+    expect(await screen.findByText('Good: this password isn’t on the leaked list.', {}, { timeout: 2000 })).toBeInTheDocument();
+  });
+
+  it('shows the server’s leaked-password refusal on the password box', async () => {
+    signUpError = { message: 'Password is known to be weak and easy to guess, please choose a different one.' };
+    await openPartnerSignup();
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create my support account' }));
+    expect(await screen.findByText(/appeared in a data breach/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Password')).toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() => expect(screen.getByLabelText('Password')).toHaveFocus());
   });
 
   it('explains clearly when email confirmation would block a username account', async () => {

@@ -1,6 +1,6 @@
 import { LanguageSwitch } from '@/i18n/LanguageSwitch';
 import { tr } from '@/i18n';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Mail, Lock, ArrowLeft, Eye, EyeOff, ShieldCheck, LoaderCircle, MapPin, Globe2, Map as MapIcon, Home, ChevronDown, AtSign, KeyRound, HeartHandshake, Link2 } from 'lucide-react';
 import { CAMEROON, COUNTRIES, REGIONS } from '@/neema/location';
 import { cn } from '@/lib/utils';
@@ -9,6 +9,7 @@ import { PregnantArt, SupportArt } from '@/neema/art';
 import { friendlyError, signInAs, signUp, signUpPartner, type Journey } from '@/lib/account';
 import logo from '@/assets/logo.png';
 import { Button } from '@/components/ui/button';
+import { isPasswordLeaked } from '@/lib/pwned';
 import { fieldErrors, loginSchema, partnerSignupSchema, RELATIONSHIPS, signupSchema, type Relationship } from '@/lib/form-validation';
 import { toast } from 'sonner';
 
@@ -24,6 +25,8 @@ interface AuthScreenProps {
 }
 
 type Mode = 'login' | 'signup' | 'forgot';
+
+const LEAKED_MSG = 'This password has appeared in a data breach. Choose a different password you haven’t used before.';
 
 const RELATIONSHIP_LABEL: Record<Relationship, string> = {
   partner: 'Husband or partner', mother: 'Mother', sister: 'Sister', friend: 'Friend', other: 'Other family',
@@ -49,6 +52,16 @@ export function AuthScreen({ onSignedIn, onBack, onContact, defaultRole, journey
   const [relationship, setRelationship] = useState<Relationship | ''>('');
   const [inviteCode, setInviteCode] = useState('');
   const isPartner = defaultRole === 'partner';
+  /** Leaked-password check while typing: true = on the leaked list, null = unknown. */
+  const [leaked, setLeaked] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    setLeaked(null);
+    if (mode !== 'signup' || signupPassword.length < 6) return;
+    const ctrl = new AbortController();
+    const id = window.setTimeout(() => { isPasswordLeaked(signupPassword, ctrl.signal).then((r) => { if (!ctrl.signal.aborted) setLeaked(r); }); }, 500);
+    return () => { window.clearTimeout(id); ctrl.abort(); };
+  }, [signupPassword, mode]);
 
   const run = async (fn: () => Promise<void>) => {
     if (pending.current) return;
@@ -59,7 +72,16 @@ export function AuthScreen({ onSignedIn, onBack, onContact, defaultRole, journey
     try {
       await fn();
     } catch (e) {
-      setError(friendlyError(e));
+      const msg = friendlyError(e);
+      if (msg === LEAKED_MSG) {
+        // Show it on the password box itself, where it can be fixed.
+        setLeaked(true);
+        setValidation((v) => ({ ...v, password: msg }));
+        // The box is re-enabled when the request finishes; focus it then.
+        window.setTimeout(() => document.getElementById('signup-password')?.focus(), 0);
+      } else {
+        setError(msg);
+      }
     } finally {
       pending.current = false;
       setIsLoading(false);
@@ -95,6 +117,7 @@ export function AuthScreen({ onSignedIn, onBack, onContact, defaultRole, journey
       document.getElementById(`signup-${Object.keys(errors)[0]}`)?.focus();
       return;
     }
+    if (leaked) { setValidation({ password: LEAKED_MSG }); document.getElementById('signup-password')?.focus(); return; }
     setValidation({});
     run(async () => {
       const v = result.data as { username: string; email: string; password: string; country: string; region: string; city: string };
@@ -114,6 +137,7 @@ export function AuthScreen({ onSignedIn, onBack, onContact, defaultRole, journey
       document.getElementById(`signup-${Object.keys(errors)[0]}`)?.focus();
       return;
     }
+    if (leaked) { setValidation({ password: LEAKED_MSG }); document.getElementById('signup-password')?.focus(); return; }
     setValidation({});
     run(async () => {
       const v = result.data as Parameters<typeof signUpPartner>[0];
@@ -134,6 +158,15 @@ export function AuthScreen({ onSignedIn, onBack, onContact, defaultRole, journey
   };
 
   const isLogin = mode === 'login';
+  const passwordHelp = validation.password ? null : leaked ? (
+    <p id="password-help" role="status" className="neema-fade -mt-2 rounded-xl bg-neema-ochre-soft px-3.5 py-2.5 text-[15px] leading-[21px] text-neema-ochre-ink">
+      <span className="font-semibold">{tr('This password is on a list of leaked passwords.')}</span> {tr('Choose another one. Tip: three words you’ll remember and a number, e.g. mango-river-27.')}
+    </p>
+  ) : (
+    <p id="password-help" className={cn('-mt-2 text-sm', leaked === false ? 'font-medium text-neema-success-ink' : 'text-neema-muted-strong')}>
+      {tr(leaked === false ? 'Good: this password isn’t on the leaked list.' : 'Use at least 6 characters. Tip: three words you’ll remember and a number, e.g. mango-river-27.')}
+    </p>
+  );
   const inputCls = 'min-h-[52px] w-full rounded-xl border border-neema-border bg-white pl-11 pr-4 text-base text-neema-ink placeholder:text-neema-muted transition-colors duration-150 focus:border-neema-primary focus:outline-none focus:ring-2 focus:ring-neema-primary/30';
   const field = (id: string, label: string, Icon: typeof Mail, props: React.InputHTMLAttributes<HTMLInputElement>, eye = false) => (
     <div className="flex flex-col gap-1.5">
@@ -255,7 +288,7 @@ export function AuthScreen({ onSignedIn, onBack, onContact, defaultRole, journey
               <p className="-mt-2 text-sm text-neema-muted-strong">{tr("You’ll use it to log in. Letters, numbers, dots or underscores.")}</p>
               {field('signup-email', 'Email (optional)', Mail, { type: 'email', placeholder: 'you@example.com', value: signupEmail, onChange: (e) => setSignupEmail(e.target.value), autoComplete: 'email', maxLength: 254, required: false })}
               {field('signup-password', 'Password', Lock, { type: pwType, placeholder: 'Create a password', value: signupPassword, onChange: (e) => setSignupPassword(e.target.value), autoComplete: 'new-password', minLength: 6 }, true)}
-              <p id="password-help" className="text-sm text-neema-muted-strong">{tr("Use at least 6 characters and a password you haven’t used elsewhere.")}</p>
+              {passwordHelp}
               <div className="flex flex-col gap-3 rounded-2xl bg-neema-cream p-4">
                 {field('signup-code', 'Her invite code (optional)', KeyRound, { type: 'text', placeholder: 'K7P4MX', value: inviteCode, onChange: (e) => setInviteCode(e.target.value.toUpperCase()), autoComplete: 'off', autoCapitalize: 'characters', spellCheck: false, maxLength: 9, required: false, className: cn(inputCls, 'font-mono tracking-[0.25em] uppercase') })}
                 <p className="text-sm text-neema-muted-strong">{tr("She finds it in Neema: Profile › Invite a support person. No code yet? You can add it after you sign up.")}</p>
@@ -268,7 +301,7 @@ export function AuthScreen({ onSignedIn, onBack, onContact, defaultRole, journey
               <p className="-mt-2 text-sm text-neema-muted-strong">{tr("You’ll use it to log in. Letters, numbers, dots or underscores.")}</p>
               {field('signup-email', 'Email (optional)', Mail, { type: 'email', placeholder: 'you@example.com', value: signupEmail, onChange: (e) => setSignupEmail(e.target.value), autoComplete: 'email', maxLength: 254, required: false })}
               {field('signup-password', 'Password', Lock, { type: pwType, placeholder: 'Create a password', value: signupPassword, onChange: (e) => setSignupPassword(e.target.value), autoComplete: 'new-password', minLength: 6 }, true)}
-              <p id="password-help" className="text-sm text-neema-muted-strong">{tr("Use at least 6 characters and a password you haven’t used elsewhere.")}</p>
+              {passwordHelp}
               <fieldset className="flex flex-col gap-4 rounded-2xl bg-neema-cream p-4">
                 <legend className="sr-only">{tr("Where you live")}</legend>
                 <div className="flex items-start gap-2.5">
