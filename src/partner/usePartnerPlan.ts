@@ -23,6 +23,8 @@ export type PartnerPlan = {
   bagItems?: BagItem[];
   alerts: boolean;
   weekly: boolean;
+  /** Her WhatsApp number, international digits only (e.g. 237677123456). Kept on this phone. */
+  herWhatsApp?: string;
 };
 
 export const STARTER_TASKS: PlanTask[] = PLAN_TASKS.map((t) => ({ id: t.id, title: t.title, week: t.week }));

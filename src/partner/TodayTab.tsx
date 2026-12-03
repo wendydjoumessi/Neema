@@ -1,4 +1,5 @@
 import { dfOpts, tr } from '@/i18n';
+import { useState } from 'react';
 import { AlertTriangle, ArrowRight, Check, Heart, Info, Lightbulb, MessageCircle, Phone, Ruler } from 'lucide-react';
 import { differenceInDays, format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -8,6 +9,7 @@ import { babySizeFor } from '@/neema/data';
 import { Card, CheckBox, H2 } from '@/neema/ui';
 import { DAILY_HELP, SAY_THIS } from './content';
 import { today, type usePartnerPlan } from './usePartnerPlan';
+import { formatWhatsApp, normalizeWhatsApp, whatsAppLink } from './whatsapp';
 
 export const trimesterOf = (week: number): 1 | 2 | 3 => (week <= 13 ? 1 : week <= 27 ? 2 : 3);
 
@@ -37,7 +39,24 @@ export function TodayTab({ pregnancy, name, motherName, planState, onOpen }: {
   const isSample = pregnancy.id === 'demo';
   // The next two tasks not done yet, earliest first.
   const thisWeek = tasks.filter((t) => !plan.done[t.id]).slice(0, 2);
-  const message = encodeURIComponent(tr('Thinking of you and our baby today. Tell me what I can do to help.'));
+  const message = tr('Thinking of you and our baby today. Tell me what I can do to help.');
+  const [askNumber, setAskNumber] = useState(false);
+  const [numberInput, setNumberInput] = useState('');
+  const [numberError, setNumberError] = useState('');
+  const herLink = plan.herWhatsApp ? whatsAppLink(message, plan.herWhatsApp) : '';
+  const openNumberForm = () => {
+    setNumberInput(plan.herWhatsApp ? formatWhatsApp(plan.herWhatsApp) : '');
+    setNumberError('');
+    setAskNumber(true);
+  };
+  const saveNumber = (e: React.FormEvent) => {
+    e.preventDefault();
+    const digits = normalizeWhatsApp(numberInput);
+    if (!digits) { setNumberError('Enter her WhatsApp number, for example 6 77 12 34 56.'); return; }
+    update({ herWhatsApp: digits });
+    setAskNumber(false);
+    window.open(whatsAppLink(message, digits), '_blank', 'noopener');
+  };
 
   return (
     <div className="flex flex-col gap-4 bg-neema-cream p-4 pb-8 font-sans text-neema-ink [&>*]:shrink-0">
@@ -116,22 +135,48 @@ export function TodayTab({ pregnancy, name, motherName, planState, onOpen }: {
 
       <section aria-label={tr('Quick actions')} className="grid grid-cols-3 gap-2.5">
         {[
-          { label: 'Message her', Icon: MessageCircle, tone: 'bg-neema-primary-soft text-neema-dark', href: `sms:?body=${message}` },
+          { label: 'Message her', sub: 'on WhatsApp', Icon: MessageCircle, tone: 'bg-neema-success-soft text-neema-success-ink', href: herLink || undefined, onClick: herLink ? undefined : openNumberForm, external: true },
           { label: 'Danger signs', Icon: AlertTriangle, tone: 'bg-neema-ochre-soft text-neema-ochre-ink', onClick: () => onOpen('ready', 'go-now') },
           { label: 'Call 119', Icon: Phone, tone: 'bg-neema-sos-soft text-neema-sos', href: 'tel:119' },
-        ].map(({ label, Icon, tone, href, onClick }) => {
+        ].map(({ label, sub, Icon, tone, href, onClick, external }: { label: string; sub?: string; Icon: typeof Phone; tone: string; href?: string; onClick?: () => void; external?: boolean }) => {
           const inner = (
             <>
               <span aria-hidden="true" className={cn('flex h-11 w-11 items-center justify-center rounded-full', tone)}><Icon className="h-5 w-5" /></span>
-              <span className="text-[15px] font-semibold leading-5">{tr(label)}</span>
+              <span className="text-[15px] font-semibold leading-5">{tr(label)}{sub && <span className="block text-[12px] font-medium leading-4 text-neema-muted-strong">{tr(sub)}</span>}</span>
             </>
           );
           const cls = 'flex min-h-[104px] flex-col items-center justify-center gap-2 rounded-[20px] bg-white p-2 text-center shadow-neema-card transition-transform duration-150 active:scale-[0.97]';
           return href
-            ? <a key={label} href={href} className={cls}>{inner}</a>
-            : <button key={label} type="button" onClick={onClick} className={cls}>{inner}</button>;
+            ? <a key={label} href={href} className={cls} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{inner}</a>
+            : <button key={label} type="button" onClick={onClick} aria-expanded={label === 'Message her' ? askNumber : undefined} className={cls}>{inner}</button>;
         })}
       </section>
+
+      {askNumber && (
+        <form onSubmit={saveNumber} className="neema-rise flex flex-col gap-3 rounded-[24px] bg-white p-5 shadow-neema-card">
+          <H2 className="flex items-center gap-2"><MessageCircle aria-hidden="true" className="h-5 w-5 text-neema-success-ink" />{tr('Message her on WhatsApp')}</H2>
+          <label htmlFor="her-whatsapp" className="flex flex-col gap-1.5 text-[13px] font-semibold">{tr('Her WhatsApp number')}
+            <input id="her-whatsapp" type="tel" inputMode="tel" autoComplete="tel" value={numberInput} placeholder="6 77 12 34 56" maxLength={20}
+              aria-invalid={!!numberError} aria-describedby="her-whatsapp-help"
+              onChange={(e) => { setNumberInput(e.target.value); setNumberError(''); }}
+              className="min-h-[52px] w-full rounded-xl border border-neema-border bg-white px-4 text-base focus:border-neema-primary focus:outline-none focus:ring-2 focus:ring-neema-primary/30" />
+          </label>
+          {numberError
+            ? <p id="her-whatsapp-help" role="alert" className="text-sm font-medium text-neema-dark">{tr(numberError)}</p>
+            : <p id="her-whatsapp-help" className="text-sm text-neema-muted-strong">{tr('Cameroon numbers get +237 added for you. Saved only on your phone, so next time WhatsApp opens straight in her chat.')}</p>}
+          <button type="submit" className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-neema-success font-semibold text-white"><MessageCircle aria-hidden="true" className="h-5 w-5" />{tr('Save and open WhatsApp')}</button>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <a href={whatsAppLink(message)} target="_blank" rel="noopener noreferrer" onClick={() => setAskNumber(false)} className="flex min-h-[44px] items-center font-semibold text-neema-dark underline-offset-2 hover:underline">{tr('Choose her in WhatsApp instead')}</a>
+            <button type="button" onClick={() => setAskNumber(false)} className="min-h-[44px] px-2 font-semibold text-neema-muted-strong">{tr('Cancel')}</button>
+          </div>
+        </form>
+      )}
+      {plan.herWhatsApp && !askNumber && (
+        <p className="-mt-2 flex flex-wrap items-center justify-center gap-x-1.5 text-[15px] text-neema-muted-strong">
+          {tr(`Her WhatsApp: ${formatWhatsApp(plan.herWhatsApp)}`)}
+          <button type="button" onClick={openNumberForm} className="min-h-[44px] px-1 font-semibold text-neema-dark hover:underline">{tr('Change')}</button>
+        </p>
+      )}
     </div>
   );
 }
