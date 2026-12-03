@@ -76,4 +76,73 @@ describe('support-person app', () => {
     expect(screen.getByText('Linked')).toBeInTheDocument();
     expect(screen.queryByText(/appneema|neema\.invalid/)).not.toBeInTheDocument();
   });
+
+  const openReady = () => fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('button', { name: 'Be ready' }));
+
+  it('lets them add a step to the plan, with the week, and keeps it after a reload', () => {
+    const { unmount } = renderApp();
+    openReady();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a step' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Write something first.');
+    fireEvent.change(screen.getByLabelText('Step'), { target: { value: '  Buy a mama kit  ' } });
+    fireEvent.change(screen.getByLabelText('By week'), { target: { value: '30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.getByRole('button', { name: /Buy a mama kit/ })).toHaveTextContent('Week 30');
+    expect(screen.getByRole('heading', { name: '0 of 9 ready' })).toBeInTheDocument();
+    unmount();
+    renderApp();
+    openReady();
+    expect(screen.getByRole('button', { name: /Buy a mama kit/ })).toBeInTheDocument();
+  });
+
+  it('lets them edit and delete steps, with Undo', () => {
+    renderApp();
+    openReady();
+    fireEvent.click(screen.getByRole('button', { name: /Edit plan/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit “Go with her to an antenatal visit”' }));
+    fireEvent.change(screen.getByLabelText('Step'), { target: { value: 'Go with her to the 20-week scan' } });
+    fireEvent.change(screen.getByLabelText('By week'), { target: { value: '21' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(screen.getByText('Go with her to the 20-week scan')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete “Pack the hospital bag together”' }));
+    expect(screen.queryByText('Pack the hospital bag together')).not.toBeInTheDocument();
+    expect(screen.getByText('Deleted “Pack the hospital bag together”')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '0 of 7 ready' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByText('Pack the hospital bag together')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '0 of 8 ready' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Edit plan/ }));
+    expect(screen.getByRole('button', { name: /Go with her to the 20-week scan/ })).toHaveTextContent('Week 21');
+  });
+
+  it('shows Today’s next steps from their own edited plan', () => {
+    const { unmount } = renderApp();
+    openReady();
+    fireEvent.click(screen.getByRole('button', { name: /Edit plan/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete “Go with her to an antenatal visit”' }));
+    unmount();
+    renderApp();
+    expect(screen.queryByText('Go with her to an antenatal visit')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Learn the danger signs/ })).toBeInTheDocument();
+  });
+
+  it('lets them add, rename and delete hospital-bag items', () => {
+    renderApp();
+    openReady();
+    fireEvent.click(screen.getByRole('button', { name: /Hospital bag/ }));
+    const before = screen.getByRole('button', { name: /Hospital bag/ }).textContent;
+    fireEvent.click(screen.getByRole('button', { name: 'Add an item' }));
+    fireEvent.change(screen.getByLabelText('Item'), { target: { value: 'Torch and batteries' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(screen.getByRole('button', { name: 'Torch and batteries' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Hospital bag/ }).textContent).not.toBe(before);
+    fireEvent.click(screen.getByRole('button', { name: /Edit list/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit “Torch and batteries”' }));
+    fireEvent.change(screen.getByLabelText('Item'), { target: { value: 'Torch' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete “Torch”' }));
+    expect(screen.queryByText('Torch')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Hospital bag/ }).textContent).toBe(before);
+  });
 });

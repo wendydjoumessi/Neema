@@ -6,7 +6,7 @@ import type { PregnancyData } from '@/types/pregnancy';
 import { weeklyData } from '@/data/pregnancyData';
 import { babySizeFor } from '@/neema/data';
 import { Card, CheckBox, H2 } from '@/neema/ui';
-import { DAILY_HELP, PLAN_TASKS, SAY_THIS } from './content';
+import { DAILY_HELP, SAY_THIS } from './content';
 import { today, type usePartnerPlan } from './usePartnerPlan';
 
 export const trimesterOf = (week: number): 1 | 2 | 3 => (week <= 13 ? 1 : week <= 27 ? 2 : 3);
@@ -24,7 +24,7 @@ export function TodayTab({ pregnancy, name, motherName, planState, onOpen }: {
   planState: ReturnType<typeof usePartnerPlan>;
   onOpen: (tab: 'week' | 'ready', anchor?: string) => void;
 }) {
-  const { plan, update, toggleTask } = planState;
+  const { plan, update, tasks, toggleTask } = planState;
   const week = Math.max(1, Math.min(40, pregnancy.currentWeek));
   const tri = trimesterOf(week);
   const daysToGo = Math.max(0, differenceInDays(pregnancy.dueDate, new Date()));
@@ -36,7 +36,7 @@ export function TodayTab({ pregnancy, name, motherName, planState, onOpen }: {
   const helped = plan.helpedOn === today();
   const isSample = pregnancy.id === 'demo';
   // The next two tasks not done yet, earliest first.
-  const thisWeek = PLAN_TASKS.filter((t) => !plan.done[t.id]).slice(0, 2);
+  const thisWeek = tasks.filter((t) => !plan.done[t.id]).slice(0, 2);
   const message = encodeURIComponent(tr('Thinking of you and our baby today. Tell me what I can do to help.'));
 
   return (
@@ -96,7 +96,7 @@ export function TodayTab({ pregnancy, name, motherName, planState, onOpen }: {
           <button type="button" onClick={() => onOpen('ready')} className="flex min-h-[44px] flex-none items-center gap-1 whitespace-nowrap text-[15px] font-semibold text-neema-dark">{tr('See full plan')}<ArrowRight aria-hidden="true" className="h-4 w-4" /></button>
         </div>
         {thisWeek.length === 0 ? (
-          <p className="py-2 text-neema-success-ink">{tr('Everything on your plan is done. Well done!')}</p>
+          <p className="py-2 text-neema-success-ink">{tr(tasks.length ? 'Everything on your plan is done. Well done!' : 'Your plan is empty. Add steps in Be ready.')}</p>
         ) : thisWeek.map((t) => (
           <button key={t.id} type="button" aria-pressed={!!plan.done[t.id]} onClick={() => toggleTask(t.id)} className="flex min-h-[60px] items-center gap-3 border-b border-neema-line py-2 text-left last:border-0">
             <CheckBox on={!!plan.done[t.id]} />
