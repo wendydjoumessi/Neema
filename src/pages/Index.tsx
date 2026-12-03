@@ -1,19 +1,16 @@
 import { tr } from '@/i18n';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppProvider } from '@/contexts/AppContext';
-import { MobileLayout } from '@/components/layout/MobileLayout';
 import { LandingPage } from '@/components/screens/LandingPage';
 import { OnboardingScreen } from '@/components/screens/OnboardingScreen';
 import { PregnancySetupScreen } from '@/components/screens/PregnancySetupScreen';
 import { AuthScreen } from '@/components/screens/AuthScreen';
-import { DashboardScreen } from '@/components/screens/DashboardScreen';
 import { WeeklyTrackingScreen } from '@/components/screens/WeeklyTrackingScreen';
-import { HealthScreen } from '@/components/screens/HealthScreen';
 import { ChecklistScreen } from '@/components/screens/ChecklistScreen';
+import { PartnerApp } from '@/partner/PartnerApp';
+import { TodayTab } from '@/partner/TodayTab';
+import { usePartnerPlan } from '@/partner/usePartnerPlan';
 import { SpiritualScreen } from '@/components/screens/SpiritualScreen';
-import { PartnerDashboard } from '@/components/screens/PartnerDashboard';
-import { FamilyPlanningScreen } from '@/components/screens/FamilyPlanningScreen';
-import { ProfileScreen } from '@/components/screens/ProfileScreen';
 import { ContactScreen } from '@/components/screens/ContactScreen';
 import { PregnancyData, User } from '@/types/pregnancy';
 import { defaultChecklist } from '@/data/pregnancyData';
@@ -472,61 +469,31 @@ function AppFlow() {
           { id: 'tracking', label: 'Week-by-week tracker', description: 'Baby’s development and your body, week by week', render: () => <WeeklyTrackingScreen pregnancy={pregnancy} /> },
           { id: 'labour', label: 'Contraction timer & labour signs', description: 'Time contractions and know when to go', render: ({ goTab }) => <ChecklistScreen checklist={checklist} onToggleItem={toggleChecklistItem} showChecklist={false} onOpenShopping={() => goTab('shop')} /> },
           { id: 'spiritual', label: 'Spiritual support', description: 'Daily prayer or encouragement, calm breathing', render: () => <SpiritualScreen /> },
-          { id: 'partner', label: 'Partner view', description: 'See what your partner sees in Neema', render: () => <PartnerDashboard pregnancy={pregnancy} onNavigate={() => undefined} /> },
+          { id: 'partner', label: 'Partner view', description: 'See what your partner sees in Neema', render: () => <PartnerPreview pregnancy={pregnancy} /> },
         ]}
       />
     );
   }
 
-  // Partners keep the existing layout with bottom navigation
-  const renderContent = () => {
-    if (!pregnancy) return null;
-
-    switch (activeTab) {
-      case 'home':
-        return isPartnerMode 
-          ? <PartnerDashboard pregnancy={pregnancy} motherName={motherName} onNavigate={handleNavigate} />
-          : <DashboardScreen pregnancy={pregnancy} onNavigate={handleNavigate} />;
-      case 'tracking':
-        return <WeeklyTrackingScreen pregnancy={pregnancy} />;
-      case 'health':
-        return <HealthScreen pregnancy={pregnancy} />;
-      case 'checklist':
-        return <ChecklistScreen checklist={checklist} onToggleItem={toggleChecklistItem} />;
-      case 'spiritual':
-        return <SpiritualScreen />;
-      case 'family-planning':
-        return <FamilyPlanningScreen />;
-      case 'profile':
-        return (
-          <ProfileScreen 
-            user={user}
-            pregnancy={pregnancy}
-            isPartnerMode={isPartnerMode}
-            onTogglePartnerMode={() => setIsPartnerMode(!isPartnerMode)}
-            onLogout={handleLogout}
-            motherName={motherName}
-            signedIn={!!userId}
-            onEnterCode={() => { setPartnerNotice(''); setCurrentScreen('partner-link'); }}
-            onEndLink={async () => { await endPartnerLink(); setPartnerNotice(''); setMotherName(''); setCurrentScreen('partner-link'); }}
-          />
-        );
-      default:
-        return isPartnerMode 
-          ? <PartnerDashboard pregnancy={pregnancy} motherName={motherName} onNavigate={handleNavigate} />
-          : <DashboardScreen pregnancy={pregnancy} onNavigate={handleNavigate} />;
-    }
-  };
-
+  if (!pregnancy) return null;
   return (
-    <MobileLayout 
-      activeTab={activeTab} 
-      onTabChange={setActiveTab}
-      isPartnerMode={isPartnerMode}
-    >
-      {renderContent()}
-    </MobileLayout>
+    <PartnerApp
+      user={user}
+      pregnancy={pregnancy}
+      motherName={motherName}
+      relationship={partnerRel}
+      signedIn={!!userId}
+      onEnterCode={() => { setPartnerNotice(''); setCurrentScreen('partner-link'); }}
+      onEndLink={async () => { await endPartnerLink(); setPartnerNotice(''); setMotherName(''); setCurrentScreen('partner-link'); }}
+      onLogout={handleLogout}
+    />
   );
+}
+
+/** What a linked support person sees on their Today screen (preview for the mother). */
+function PartnerPreview({ pregnancy }: { pregnancy: PregnancyData }) {
+  const planState = usePartnerPlan('preview');
+  return <TodayTab pregnancy={pregnancy} name="" motherName="" planState={planState} onOpen={() => undefined} />;
 }
 
 const Index = () => {
