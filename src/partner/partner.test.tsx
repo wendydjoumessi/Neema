@@ -74,6 +74,6 @@ describe('support-person app', () => {
     expect(screen.getByText('@paul.f')).toBeInTheDocument();
     expect(screen.getByText('Husband or partner')).toBeInTheDocument();
     expect(screen.getByText('Linked')).toBeInTheDocument();
-    expect(screen.queryByText(/neema\.invalid/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/appneema|neema\.invalid/)).not.toBeInTheDocument();
   });
 });

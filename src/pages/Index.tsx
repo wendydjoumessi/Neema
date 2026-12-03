@@ -26,7 +26,7 @@ import type { EmergencyContact } from '@/neema/contacts';
 import { BirthScreen } from '@/components/screens/BirthScreen';
 import {
   CONSENT_VERSION, exportMyData, loadAccount, notPregnant, pregnancyFromRow, requestDeletion, saveAppState, saveBirth, saveContacts, saveConsent,
-  saveMedicalProfile, savePregnancy, saveProfile, signOut, isSessionExpired, displayLogin, USERNAME_DOMAIN, loadSharedView, redeemPartnerInvite, endPartnerLink, friendlyError, type Account, type Journey, type PregnancyRow, type Profile,
+  saveMedicalProfile, savePregnancy, saveProfile, signOut, isSessionExpired, displayLogin, isHiddenEmail, loadSharedView, redeemPartnerInvite, endPartnerLink, friendlyError, type Account, type Journey, type PregnancyRow, type Profile,
 } from '@/lib/account';
 import { MedicineSafety } from '@/components/screens/MedicineSafety';
 import { PartnerLinkScreen } from '@/components/screens/PartnerLinkScreen';
@@ -133,7 +133,7 @@ function AppFlow() {
     const login = displayLogin(authUser);
     // Real email only: username accounts sit on a hidden address that is never shown.
     const email = (authUser?.user_metadata?.contact_email as string | undefined)
-      ?? (authUser?.email && !authUser.email.endsWith(`@${USERNAME_DOMAIN}`) ? authUser.email : '');
+      ?? (authUser?.email && !isHiddenEmail(authUser.email) ? authUser.email : '');
     setCurrentScreen('loading');
     try {
       const acc = await loadAccount(id);

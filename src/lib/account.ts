@@ -43,6 +43,7 @@ export function friendlyError(error: unknown): string {
   if (/already registered|already exists/i.test(msg)) return 'That username is already taken. Choose another one, or log in if it’s yours.';
   // Auto-confirm is off: Supabase tries to email the account's hidden address and fails.
   if (/email address .* is invalid|email_address_invalid|sending (the )?confirmation|confirmation (email|mail)|error sending|send.*email|hook/i.test(msg)) return friendlyError(new ConfirmationRequiredError());
+  if (/email address is not allowed|placeholder, reserved|mistyped domain/i.test(msg)) return 'We couldn’t create your account because of a problem on our side. Please try again in a few minutes.';
   if (/database error saving new user|unexpected_failure/i.test(msg)) return 'We couldn’t create your account because of a problem on our side. Please try again in a few minutes.';
   if (/signups? not allowed|signup.*disabled/i.test(msg)) return 'New accounts are switched off for Neema at the moment.';
   if (/password should contain|password.*(uppercase|lowercase|digit|symbol|character)/i.test(msg)) return 'Your password needs letters, numbers and a symbol. Try something like mango-river-27!';
@@ -62,19 +63,33 @@ export function friendlyError(error: unknown): string {
 // ---------------------------------------------------------------------------
 
 /**
- * Accounts log in with a username, and email is optional. Supabase needs an email behind every
- * account, so each username gets a private address on a reserved domain that can never receive mail
- * (RFC 2606 `.invalid`). Their real email, if they gave one, is kept in the account details.
+ * Accounts log in with a username, and email is optional. The auth server needs an email behind
+ * every account, and Lovable Cloud refuses reserved or placeholder domains. So each username gets a
+ * Gmail "plus" address on the Neema team's own inbox: appneema+u.<username>@gmail.com. It is unique
+ * per username, accepted by the server, and any stray email lands with the Neema team, never a
+ * stranger. The person's real email, if they gave one, is kept in the account details.
  */
-export const USERNAME_DOMAIN = 'users.neema.invalid';
-export const authEmailFor = (username: string) => `${username.trim().toLowerCase()}@${USERNAME_DOMAIN}`;
+export const TEAM_INBOX = 'appneema@gmail.com';
+const [TEAM_LOCAL, TEAM_DOMAIN] = TEAM_INBOX.split('@');
+const HIDDEN_PREFIX = `${TEAM_LOCAL}+u.`;
+export const authEmailFor = (username: string) => `${HIDDEN_PREFIX}${username.trim().toLowerCase()}@${TEAM_DOMAIN}`;
+/** The first, reserved-domain address Lovable refused: no account can exist on it, but never show one. */
+const LEGACY_DOMAIN = 'users.neema.invalid';
+
+/** True for the hidden address behind a username account (never shown to anyone). */
+export function isHiddenEmail(email: string | null | undefined): boolean {
+  const e = (email ?? '').toLowerCase();
+  return (e.startsWith(HIDDEN_PREFIX) && e.endsWith(`@${TEAM_DOMAIN}`)) || e.endsWith(`@${LEGACY_DOMAIN}`);
+}
 
 /** What to show for an account: its username, or the email of an older email-only account. */
 export function displayLogin(user: { email?: string | null; user_metadata?: Record<string, unknown> } | null | undefined): string {
   const username = user?.user_metadata?.username as string | undefined;
   if (username) return username;
   const email = user?.email ?? '';
-  return email.endsWith(`@${USERNAME_DOMAIN}`) ? email.split('@')[0] : email;
+  if (!isHiddenEmail(email)) return email;
+  const local = email.split('@')[0];
+  return local.startsWith(HIDDEN_PREFIX) ? local.slice(HIDDEN_PREFIX.length) : local;
 }
 
 /** A username sign-up must get a session straight away: there is no inbox to confirm. */
@@ -142,8 +157,8 @@ export async function accountRole(user: { id: string; user_metadata?: Record<str
  */
 export async function signInAs(username: string, password: string, role: Role) {
   // Older accounts were made with an email address: still let them in with it.
-  const login = username.includes('@') ? username.trim() : authEmailFor(username);
-  const user = await signIn(login, password);
+  // Older accounts were made with an email address: still let them in with it.
+  const user = await signIn(username.includes('@') ? username.trim() : authEmailFor(username), password);
   if (!user) return user;
   const actual = await accountRole(user);
   if (actual && actual !== role) {
