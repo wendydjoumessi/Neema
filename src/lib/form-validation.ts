@@ -29,8 +29,8 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Enter your password.'),
 });
 
+/** Sign-up asks only for a username: it is also the name shown in the app. */
 export const signupSchema = z.object({
-  name: z.string().trim().min(1, 'Enter your full name.').max(120, 'Use 120 characters or fewer.'),
   username: usernameSchema,
   email: optionalEmailSchema,
   password: z.string().min(6, 'Use at least 6 characters for your password.'),
@@ -45,7 +45,6 @@ export const inviteCodeSchema = z.string().transform((v) => v.toUpperCase().repl
 
 /** Support-person sign-up: no location or pregnancy questions, just who they are and her code. */
 export const partnerSignupSchema = z.object({
-  name: z.string().trim().min(1, 'Enter your full name.').max(120, 'Use 120 characters or fewer.'),
   relationship: z.enum(RELATIONSHIPS, { errorMap: () => ({ message: 'Choose how you are related to her.' }) }),
   username: usernameSchema,
   email: optionalEmailSchema,
