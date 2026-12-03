@@ -154,6 +154,12 @@ describe('pregnancy dating', () => {
     expect(friendlyError({ message: 'This email address is not allowed. Placeholder, reserved, or mistyped domain such as example.com or gmai.com cannot receive email.' })).toMatch(/problem on our side/);
   });
 
+  it('tells the two rate limits apart', () => {
+    expect(friendlyError({ message: 'email rate limit exceeded', code: 'over_email_send_rate_limit', status: 429 })).toMatch(/Auto-confirm email/);
+    expect(friendlyError({ message: 'Request rate limit reached', code: 'over_request_rate_limit', status: 429 })).toMatch(/from this network/);
+    expect(friendlyError({ message: 'Too many requests' })).toMatch(/wait a few minutes/);
+  });
+
   it('gives plain error messages', () => {
     expect(friendlyError({ message: 'Invalid login credentials' })).toMatch(/don’t match/);
     expect(friendlyError({ message: 'Failed to fetch' })).toMatch(/No connection/);

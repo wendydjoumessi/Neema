@@ -49,12 +49,21 @@ export function friendlyError(error: unknown): string {
   if (/password should contain|password.*(uppercase|lowercase|digit|symbol|character)/i.test(msg)) return 'Your password needs letters, numbers and a symbol. Try something like mango-river-27!';
   if (/pwned|leaked|compromised|breached|known.*weak/i.test(msg)) return 'This password has appeared in a data breach. Choose a different password you haven’t used before.';
   if (/password should be at least|weak password/i.test(msg)) return 'Choose a password with at least 6 characters.';
-  if (/rate limit|too many/i.test(msg)) return 'Too many tries. Please wait a minute and try again.';
+  const code = String((error as { code?: string })?.code ?? '');
+  // Sign-up sent an email: Auto-confirm is off, and the shared email sender allows very few per hour.
+  if (/email rate limit|over_email_send_rate_limit/i.test(`${msg} ${code}`)) {
+    return 'Neema has sent too many emails this hour, so new accounts are paused. Ask the Neema team to turn on “Auto-confirm email” — then sign-up works straight away. Otherwise, try again in an hour.';
+  }
+  // Too many sign-ups or log-ins from this network (about 30 an hour).
+  if (/request rate limit|over_request_rate_limit/i.test(`${msg} ${code}`)) {
+    return 'Too many tries from this network. Please wait about an hour, or try from another network (for example mobile data).';
+  }
+  if (/rate limit|too many/i.test(msg)) return 'Too many tries. Please wait a few minutes and try again.';
   if (/failed to fetch|network/i.test(msg)) return 'No connection. Check your data or Wi-Fi and try again.';
   // Unknown: keep the plain message, but show the technical reason so it can be reported.
   console.error('[Neema] unexpected error', error);
-  const code = (error as { code?: string; status?: number })?.code ?? (error as { status?: number })?.status;
-  const detail = [code, msg].filter(Boolean).join(' · ').slice(0, 160);
+  const errCode = (error as { code?: string; status?: number })?.code ?? (error as { status?: number })?.status;
+  const detail = [errCode, msg].filter(Boolean).join(' · ').slice(0, 160);
   return detail ? `Something went wrong. Please try again. (Details: ${detail})` : 'Something went wrong. Please try again.';
 }
 
