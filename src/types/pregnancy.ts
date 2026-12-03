@@ -2,6 +2,8 @@ export interface User {
   id: string;
   name: string;
   email: string;
+  /** What they log in with. */
+  username?: string;
   role: 'mother' | 'partner';
   partnerId?: string;
   avatarUrl?: string;

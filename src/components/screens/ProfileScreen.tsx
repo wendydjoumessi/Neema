@@ -36,7 +36,8 @@ export function ProfileScreen({ user, pregnancy, onLogout, motherName = '', sign
         <div aria-hidden="true" className="flex h-16 w-16 flex-none items-center justify-center rounded-full bg-neema-lilac text-2xl font-bold text-neema-lilac-ink">{tr(initials)}</div>
         <div className="min-w-0">
           <div className="text-lg font-semibold leading-6">{tr(name)}</div>
-          <div className="break-all text-neema-muted">{tr(user?.email)}</div>
+          {user?.username && <div className="break-all text-neema-muted">@{user.username}</div>}
+          {user?.email && <div className="break-all text-neema-muted">{user.email}</div>}
           <div className="text-[15px] font-medium text-neema-lilac-ink">{tr("Support person")}</div>
         </div>
       </Card>
