@@ -145,4 +145,37 @@ describe('support-person app', () => {
     expect(screen.queryByText('Torch')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Hospital bag/ }).textContent).toBe(before);
   });
+
+  it('opens WhatsApp to message her, asking for her number only once', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const { unmount } = renderApp();
+    fireEvent.click(screen.getByRole('button', { name: /Message her/ }));
+    fireEvent.change(screen.getByLabelText('Her WhatsApp number'), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save and open WhatsApp' }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/Enter her WhatsApp number/);
+    expect(screen.getByRole('link', { name: 'Choose her in WhatsApp instead' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\?text=Thinking/);
+    fireEvent.change(screen.getByLabelText('Her WhatsApp number'), { target: { value: '6 77 12 34 56' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save and open WhatsApp' }));
+    expect(open).toHaveBeenCalledWith(expect.stringMatching(/^https:\/\/wa\.me\/237677123456\?text=Thinking%20of%20you/), '_blank', 'noopener');
+    expect(screen.getByText(/Her WhatsApp: \+237 6 77 12 34 56/)).toBeInTheDocument();
+    unmount();
+    renderApp();
+    const link = screen.getByRole('link', { name: /Message her/ });
+    expect(link.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/237677123456\?text=/);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(screen.queryByText(/sms:/)).not.toBeInTheDocument();
+  });
+});
+
+describe('WhatsApp numbers', () => {
+  it('turns what people type into a wa.me number', async () => {
+    const { normalizeWhatsApp, formatWhatsApp } = await import('./whatsapp');
+    expect(normalizeWhatsApp('6 77 12 34 56')).toBe('237677123456');
+    expect(normalizeWhatsApp('+237 677-12-34-56')).toBe('237677123456');
+    expect(normalizeWhatsApp('00237677123456')).toBe('237677123456');
+    expect(normalizeWhatsApp('+33 6 12 34 56 78')).toBe('33612345678');
+    expect(normalizeWhatsApp('12')).toBeNull();
+    expect(normalizeWhatsApp('abc')).toBeNull();
+    expect(formatWhatsApp('237677123456')).toBe('+237 6 77 12 34 56');
+  });
 });
