@@ -284,7 +284,8 @@ describe('accounts', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/didn’t work/);
     fireEvent.change(screen.getByLabelText('Her invite code'), { target: { value: 'k7p4mx' } });
     fireEvent.click(screen.getByRole('button', { name: 'Link with her' }));
-    expect(await screen.findByText(/Supporting Amina · week 24 of 40/)).toBeInTheDocument();
+    expect(await screen.findByText('Supporting Amina')).toBeInTheDocument();
+    expect(screen.getByText('Week 24 of 40')).toBeInTheDocument();
     expect(rpcCalls.find((c) => c.fn === 'redeem_partner_invite' && (c.args as { p_code: string }).p_code === 'K7P4MX')).toMatchObject({ args: { p_relationship: 'partner' } });
     expect(screen.queryByText(/sample information/)).not.toBeInTheDocument();
   });

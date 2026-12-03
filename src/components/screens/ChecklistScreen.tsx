@@ -39,7 +39,7 @@ const fmt = (secs: number) => `${String(Math.floor(secs / 60)).padStart(2, '0')}
 
 type Contraction = { start: number; duration: number };
 
-function ContractionTimer() {
+export function ContractionTimer() {
   const [running, setRunning] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [list, setList] = useState<Contraction[]>([]);
