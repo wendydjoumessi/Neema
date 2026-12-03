@@ -1,17 +1,16 @@
 import { tr } from '@/i18n';
-import { useEffect, useState } from 'react';
-import { AlertTriangle, Briefcase, Car, ChevronDown, Phone, PiggyBank, Timer } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, Briefcase, Car, Check, ChevronDown, Pencil, Phone, PiggyBank, Timer } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { PregnancyData } from '@/types/pregnancy';
-import { defaultChecklist } from '@/data/pregnancyData';
 import { CheckBox, Card, H2 } from '@/neema/ui';
 import { ContractionTimer } from '@/components/screens/ChecklistScreen';
-import { GO_NOW_PARTNER as GO_NOW, GO_WHEN_PARTNER as GO_WHEN, PLAN_TASKS } from './content';
-import type { usePartnerPlan } from './usePartnerPlan';
+import { GO_NOW_PARTNER as GO_NOW, GO_WHEN_PARTNER as GO_WHEN } from './content';
+import type { BagItem, PlanTask, Removed, usePartnerPlan } from './usePartnerPlan';
+import { AddItem, EditRow, UndoBar } from './ListEditor';
 
 type Tool = 'transport' | 'savings' | 'bag' | 'timer';
 
-const BAG = defaultChecklist.filter((i) => i.category === 'hospital-bag');
 const toNumber = (v: string) => Number(v.replace(/[^\d]/g, '')) || 0;
 const fcfa = (n: number) => `${n.toLocaleString('fr-FR').replace(/[\u202f\u00a0]/g, ' ')} FCFA`;
 
@@ -33,6 +32,18 @@ function Ring({ value, total }: { value: number; total: number }) {
   );
 }
 
+/** "Edit" / "Done" switch for a list. */
+function EditToggle({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick}
+      className={cn('flex min-h-[44px] flex-none items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold transition-colors',
+        on ? 'bg-neema-dark text-white' : 'bg-neema-primary-soft text-neema-dark')}>
+      {on ? <Check aria-hidden="true" className="h-4 w-4" /> : <Pencil aria-hidden="true" className="h-4 w-4" />}
+      <span className="sr-only">{tr(label)}: </span>{tr(on ? 'Done' : 'Edit')}
+    </button>
+  );
+}
+
 /** Be ready for the birth: the support person's plan, practical tools, and when to go now. */
 export function ReadyTab({ pregnancy, planState, anchor }: {
   pregnancy: PregnancyData;
@@ -40,28 +51,34 @@ export function ReadyTab({ pregnancy, planState, anchor }: {
   /** Element id to scroll to when opened, e.g. "go-now". */
   anchor?: string;
 }) {
-  const { plan, update, toggleTask } = planState;
+  const { plan, update, tasks, bagItems, toggleTask, addTask, editTask, deleteTask, restoreTask, toggleBag, addBagItem, editBagItem, deleteBagItem, restoreBagItem } = planState;
   const [open, setOpen] = useState<Tool | null>(null);
+  const [editPlan, setEditPlan] = useState(false);
+  const [editBag, setEditBag] = useState(false);
+  const [undoTask, setUndoTask] = useState<Removed<PlanTask> | null>(null);
+  const [undoBag, setUndoBag] = useState<Removed<BagItem> | null>(null);
   const week = Math.max(1, Math.min(40, pregnancy.currentWeek));
-  const doneCount = PLAN_TASKS.filter((t) => plan.done[t.id]).length;
+  const doneCount = tasks.filter((t) => plan.done[t.id]).length;
   const saved = toNumber(plan.saved);
   const goal = toNumber(plan.goal);
-  const packed = BAG.filter((i) => plan.bag[i.id]).length;
+  const packed = bagItems.filter((i) => plan.bag[i.id]).length;
+  const clearUndoTask = useCallback(() => setUndoTask(null), []);
+  const clearUndoBag = useCallback(() => setUndoBag(null), []);
 
   useEffect(() => {
     if (anchor) document.getElementById(anchor)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
   }, [anchor]);
 
   const groups = [
-    { label: 'Now', tasks: PLAN_TASKS.filter((t) => t.week <= week) },
-    { label: 'Coming up', tasks: PLAN_TASKS.filter((t) => t.week > week && t.week <= week + 8) },
-    { label: 'Later', tasks: PLAN_TASKS.filter((t) => t.week > week + 8) },
+    { label: 'Now', tasks: tasks.filter((t) => t.week <= week) },
+    { label: 'Coming up', tasks: tasks.filter((t) => t.week > week && t.week <= week + 8) },
+    { label: 'Later', tasks: tasks.filter((t) => t.week > week + 8) },
   ].filter((g) => g.tasks.length);
 
   const tools: { id: Tool; label: string; sub: string; Icon: typeof Car; tone: string }[] = [
     { id: 'transport', label: 'Transport plan', sub: plan.driver ? plan.driver : 'Who drives at night?', Icon: Car, tone: 'bg-neema-primary-soft text-neema-dark' },
     { id: 'savings', label: 'Birth savings', sub: goal ? `${fcfa(saved)} of ${fcfa(goal)}` : fcfa(saved), Icon: PiggyBank, tone: 'bg-neema-success-soft text-neema-success-ink' },
-    { id: 'bag', label: 'Hospital bag', sub: `${packed} of ${BAG.length} packed`, Icon: Briefcase, tone: 'bg-neema-ochre-soft text-neema-ochre-ink' },
+    { id: 'bag', label: 'Hospital bag', sub: `${packed} of ${bagItems.length} packed`, Icon: Briefcase, tone: 'bg-neema-ochre-soft text-neema-ochre-ink' },
     { id: 'timer', label: 'Contraction timer', sub: 'For when labour starts', Icon: Timer, tone: 'bg-neema-lilac text-neema-lilac-ink' },
   ];
   const inputCls = 'min-h-[52px] w-full rounded-xl border border-neema-border bg-white px-4 text-base focus:border-neema-primary focus:outline-none focus:ring-2 focus:ring-neema-primary/30';
@@ -75,13 +92,22 @@ export function ReadyTab({ pregnancy, planState, anchor }: {
 
       <Card className="flex flex-col gap-1 px-5 py-4">
         <div className="mb-2 flex items-center gap-4">
-          <Ring value={doneCount} total={PLAN_TASKS.length} />
-          <div>
-            <H2>{tr(`${doneCount} of ${PLAN_TASKS.length} ready`)}</H2>
-            <p className="text-[15px] text-neema-muted-strong">{tr(doneCount === PLAN_TASKS.length ? 'You are ready. Well done!' : 'Do the “Now” steps first.')}</p>
+          <Ring value={doneCount} total={tasks.length} />
+          <div className="min-w-0 flex-1">
+            <H2>{tr(`${doneCount} of ${tasks.length} ready`)}</H2>
+            <p className="text-[15px] text-neema-muted-strong">{tr(tasks.length === 0 ? 'Add the steps you want to plan.' : doneCount === tasks.length ? 'You are ready. Well done!' : 'Do the “Now” steps first.')}</p>
           </div>
+          <EditToggle on={editPlan} onClick={() => setEditPlan(!editPlan)} label="Edit plan" />
         </div>
-        {groups.map((g) => (
+        {editPlan ? (
+          <ul aria-label={tr('Edit plan')} className="flex flex-col">
+            {tasks.map((t) => (
+              <EditRow key={t.id} text={t.title} week={t.week} withWeek formLabel="Step"
+                onSave={(text, w) => editTask(t.id, text, w)}
+                onDelete={() => setUndoTask(deleteTask(t.id))} />
+            ))}
+          </ul>
+        ) : groups.map((g) => (
           <div key={g.label} className="flex flex-col">
             <div className="mt-2 flex items-center gap-2 text-[13px] font-bold uppercase tracking-[0.08em] text-neema-dark">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-neema-primary" />{tr(g.label)}
@@ -89,12 +115,14 @@ export function ReadyTab({ pregnancy, planState, anchor }: {
             {g.tasks.map((t) => (
               <button key={t.id} type="button" aria-pressed={!!plan.done[t.id]} onClick={() => toggleTask(t.id)} className="ml-[3px] flex min-h-[56px] items-center gap-3 border-l-2 border-neema-line py-1.5 pl-4 text-left">
                 <CheckBox on={!!plan.done[t.id]} />
-                <span className={cn('flex-1 font-semibold', plan.done[t.id] && 'text-neema-muted line-through')}>{tr(t.title)}</span>
+                <span className={cn('min-w-0 flex-1 break-words font-semibold', plan.done[t.id] && 'text-neema-muted line-through')}>{tr(t.title)}</span>
                 <span className="flex-none rounded-full bg-neema-cream px-2.5 py-1 text-[13px] font-semibold text-neema-muted-strong">{tr(`Week ${t.week}`)}</span>
               </button>
             ))}
           </div>
         ))}
+        {undoTask && <UndoBar text={tr(undoTask.item.title)} onUndo={() => { restoreTask(undoTask); setUndoTask(null); }} onClose={clearUndoTask} />}
+        <AddItem addLabel="Add a step" formLabel="Step" withWeek defaultWeek={Math.min(42, week + 1)} onAdd={(text, w) => addTask(text, w)} />
       </Card>
 
       <section aria-label={tr('Tools')} className="grid grid-cols-2 gap-2.5">
@@ -147,13 +175,27 @@ export function ReadyTab({ pregnancy, planState, anchor }: {
           )}
           {open === 'bag' && (
             <Card className="flex flex-col px-5 py-4">
-              <H2 className="mb-1">{tr('Hospital bag')}</H2>
-              {BAG.map((i) => (
-                <button key={i.id} type="button" aria-pressed={!!plan.bag[i.id]} onClick={() => update({ bag: { ...plan.bag, [i.id]: !plan.bag[i.id] } })} className="flex min-h-[52px] items-center gap-3 border-b border-neema-line py-1.5 text-left last:border-0">
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <H2>{tr('Hospital bag')}</H2>
+                <EditToggle on={editBag} onClick={() => setEditBag(!editBag)} label="Edit list" />
+              </div>
+              {editBag ? (
+                <ul aria-label={tr('Edit list')} className="flex flex-col">
+                  {bagItems.map((i) => (
+                    <EditRow key={i.id} text={i.name} withWeek={false} formLabel="Item"
+                      onSave={(text) => editBagItem(i.id, text)}
+                      onDelete={() => setUndoBag(deleteBagItem(i.id))} />
+                  ))}
+                </ul>
+              ) : bagItems.map((i) => (
+                <button key={i.id} type="button" aria-pressed={!!plan.bag[i.id]} onClick={() => toggleBag(i.id)} className="flex min-h-[52px] items-center gap-3 border-b border-neema-line py-1.5 text-left last:border-0">
                   <CheckBox on={!!plan.bag[i.id]} />
-                  <span className={cn('flex-1', plan.bag[i.id] && 'text-neema-muted line-through')}>{tr(i.name)}</span>
+                  <span className={cn('min-w-0 flex-1 break-words', plan.bag[i.id] && 'text-neema-muted line-through')}>{tr(i.name)}</span>
                 </button>
               ))}
+              {bagItems.length === 0 && <p className="py-2 text-neema-muted-strong">{tr('Your list is empty. Add the first item.')}</p>}
+              {undoBag && <div className="mt-2"><UndoBar text={tr(undoBag.item.name)} onUndo={() => { restoreBagItem(undoBag); setUndoBag(null); }} onClose={clearUndoBag} /></div>}
+              <AddItem addLabel="Add an item" formLabel="Item" withWeek={false} onAdd={(text) => addBagItem(text)} />
             </Card>
           )}
           {open === 'timer' && <ContractionTimer />}
