@@ -1,16 +1,16 @@
 import { LanguageSwitch } from '@/i18n/LanguageSwitch';
 import { tr } from '@/i18n';
 import { useRef, useState } from 'react';
-import { Mail, Lock, User as UserIcon, ArrowLeft, Eye, EyeOff, ShieldCheck, LoaderCircle, MapPin, Globe2, Map as MapIcon, Home, ChevronDown, KeyRound, HeartHandshake, Link2 } from 'lucide-react';
+import { Mail, Lock, User as UserIcon, ArrowLeft, Eye, EyeOff, ShieldCheck, LoaderCircle, MapPin, Globe2, Map as MapIcon, Home, ChevronDown, AtSign, KeyRound, HeartHandshake, Link2 } from 'lucide-react';
 import { CAMEROON, COUNTRIES, REGIONS } from '@/neema/location';
 import { cn } from '@/lib/utils';
 import { Segmented } from '@/neema/ui';
 import { PregnantArt, SupportArt } from '@/neema/art';
 import { User } from '@/types/pregnancy';
-import { friendlyError, requestPasswordReset, signInAs, signUp, signUpPartner, type Journey } from '@/lib/account';
+import { friendlyError, signInAs, signUp, signUpPartner, type Journey } from '@/lib/account';
 import logo from '@/assets/logo.png';
 import { Button } from '@/components/ui/button';
-import { fieldErrors, partnerSignupSchema, RELATIONSHIPS, signupSchema, type Relationship } from '@/lib/form-validation';
+import { fieldErrors, loginSchema, partnerSignupSchema, RELATIONSHIPS, signupSchema, type Relationship } from '@/lib/form-validation';
 import { toast } from 'sonner';
 
 interface AuthScreenProps {
@@ -19,6 +19,8 @@ interface AuthScreenProps {
   /** Called for "Continue as guest": nothing is saved. */
   onGuest: (user: User) => void;
   onBack: () => void;
+  /** Opens Contact us (used by Forgot password). */
+  onContact?: () => void;
   defaultRole: 'mother' | 'partner';
   /** What she chose in "What brings you to Neema?", saved with a new account. */
   journey?: Journey;
@@ -30,7 +32,7 @@ const RELATIONSHIP_LABEL: Record<Relationship, string> = {
   partner: 'Husband or partner', mother: 'Mother', sister: 'Sister', friend: 'Friend', other: 'Other family',
 };
 
-export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }: AuthScreenProps) {
+export function AuthScreen({ onSignedIn, onGuest, onBack, onContact, defaultRole, journey }: AuthScreenProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [mode, setMode] = useState<Mode>('login');
@@ -39,10 +41,11 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
   const [validation, setValidation] = useState<Record<string, string>>({});
   const pending = useRef(false);
 
-  const [loginEmail, setLoginEmail] = useState('');
+  const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [signupName, setSignupName] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
+  const [signupUsername, setSignupUsername] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [country, setCountry] = useState<string>(CAMEROON);
   const [region, setRegion] = useState('');
@@ -69,8 +72,16 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    const result = loginSchema.safeParse({ username: loginUsername, password: loginPassword });
+    if (!result.success) {
+      const errors = fieldErrors(result.error);
+      setValidation(errors);
+      document.getElementById(`login-${Object.keys(errors)[0]}`)?.focus();
+      return;
+    }
+    setValidation({});
     run(async () => {
-      const user = await signInAs(loginEmail, loginPassword, defaultRole);
+      const user = await signInAs(loginUsername, loginPassword, defaultRole);
       if (user) onSignedIn(user.id);
     });
   };
@@ -81,7 +92,7 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
     setError('');
     setNotice('');
     if (isPartner) { handlePartnerSignup(); return; }
-    const result = signupSchema.safeParse({ name: signupName, email: signupEmail, password: signupPassword, country, region, city });
+    const result = signupSchema.safeParse({ name: signupName, username: signupUsername, email: signupEmail, password: signupPassword, country, region, city });
     if (!result.success) {
       const errors = fieldErrors(result.error);
       setValidation(errors);
@@ -90,23 +101,17 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
     }
     setValidation({});
     run(async () => {
-      const v = result.data as { name: string; email: string; password: string; country: string; region: string; city: string };
-      const { user, needsConfirmation } = await signUp({ ...v, role: defaultRole, journey });
+      const v = result.data as { name: string; username: string; email: string; password: string; country: string; region: string; city: string };
+      const { user } = await signUp({ ...v, role: defaultRole, journey });
       if (!user) throw new Error('Account creation did not return a user');
       setSignupPassword('');
-      if (needsConfirmation) {
-        setLoginEmail(v.email);
-        setMode('login');
-        setNotice(`Sign-up received. Check ${v.email} for your confirmation link (including spam). Confirm your email, then log in to save your pregnancy details.`);
-      } else if (user) {
-        toast.success(tr('Your account is ready. You’re signed in.'));
-        onSignedIn(user.id);
-      }
+      toast.success(tr('Your account is ready. You’re signed in.'));
+      onSignedIn(user.id);
     });
   };
 
   const handlePartnerSignup = () => {
-    const result = partnerSignupSchema.safeParse({ name: signupName, relationship, email: signupEmail, password: signupPassword, code: inviteCode });
+    const result = partnerSignupSchema.safeParse({ name: signupName, relationship, username: signupUsername, email: signupEmail, password: signupPassword, code: inviteCode });
     if (!result.success) {
       const errors = fieldErrors(result.error);
       setValidation(errors);
@@ -116,26 +121,11 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
     setValidation({});
     run(async () => {
       const v = result.data as Parameters<typeof signUpPartner>[0];
-      const { user, needsConfirmation } = await signUpPartner(v);
+      const { user } = await signUpPartner(v);
       if (!user) throw new Error('Account creation did not return a user');
       setSignupPassword('');
-      if (needsConfirmation) {
-        setLoginEmail(v.email);
-        setMode('login');
-        setNotice(`Sign-up received. Check ${v.email} for your confirmation link (including spam). Confirm your email, then log in.`);
-      } else {
-        toast.success(tr('Your account is ready. You’re signed in.'));
-        onSignedIn(user.id);
-      }
-    });
-  };
-
-  const handleForgot = (e: React.FormEvent) => {
-    e.preventDefault();
-    run(async () => {
-      await requestPasswordReset(loginEmail);
-      setMode('login');
-      setNotice(`If an account exists for ${loginEmail}, we sent a link to choose a new password.`);
+      toast.success(tr('Your account is ready. You’re signed in.'));
+      onSignedIn(user.id);
     });
   };
 
@@ -158,10 +148,10 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
       <label htmlFor={id} className="text-[13px] font-semibold text-neema-ink">{tr(label)}</label>
       <div className="relative">
         <Icon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neema-muted" />
-        <input id={id} required disabled={isLoading} aria-invalid={!!validation[id.replace('signup-', '')]} aria-describedby={validation[id.replace('signup-', '')] ? `${id}-error` : id === 'signup-password' ? 'password-help' : undefined} className={cn(inputCls, eye && 'pr-12')} {...props} placeholder={tr(props.placeholder)} onChange={(e) => {
+        <input id={id} required disabled={isLoading} aria-invalid={!!validation[id.replace(/^(signup|login)-/, '')]} aria-describedby={validation[id.replace(/^(signup|login)-/, '')] ? `${id}-error` : id === 'signup-password' ? 'password-help' : undefined} className={cn(inputCls, eye && 'pr-12')} {...props} placeholder={tr(props.placeholder)} onChange={(e) => {
           props.onChange?.(e);
           setError('');
-          setValidation((current) => { const next = { ...current }; delete next[id.replace('signup-', '')]; return next; });
+          setValidation((current) => { const next = { ...current }; delete next[id.replace(/^(signup|login)-/, '')]; return next; });
         }} />
         {eye && (
           <button type="button" disabled={isLoading} onClick={() => setShowPassword(!showPassword)} aria-label={tr(showPassword ? 'Hide password' : 'Show password')}
@@ -170,12 +160,12 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
           </button>
         )}
       </div>
-      {validation[id.replace('signup-', '')] && <p id={`${id}-error`} role="alert" className="text-sm font-medium text-neema-dark">{tr(validation[id.replace('signup-', '')])}</p>}
+      {validation[id.replace(/^(signup|login)-/, '')] && <p id={`${id}-error`} role="alert" className="text-sm font-medium text-neema-dark">{tr(validation[id.replace(/^(signup|login)-/, '')])}</p>}
     </div>
   );
   const pwType = showPassword ? 'text' : 'password';
   const select = (id: string, label: string, Icon: typeof Mail, value: string, onChange: (v: string) => void, options: readonly string[], placeholder: string) => {
-    const key = id.replace('signup-', '');
+    const key = id.replace(/^(signup|login)-/, '');
     return (
       <div className="flex flex-col gap-1.5">
         <label htmlFor={id} className="text-[13px] font-semibold text-neema-ink">{tr(label)}</label>
@@ -231,15 +221,14 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
 
         <section key={mode} aria-busy={isLoading} className="neema-stagger p-3.5 pt-5">
           {mode === 'forgot' ? (
-            <form onSubmit={handleForgot} className="flex flex-col gap-4">
-              <p className="text-neema-muted-strong">{tr("Enter your email and we’ll send you a link to choose a new password.")}</p>
-              {field('forgot-email', 'Email', Mail, { type: 'email', placeholder: 'you@example.com', value: loginEmail, onChange: (e) => setLoginEmail(e.target.value), autoComplete: 'email' })}
-              <SubmitBtn loading={isLoading} pendingText="Sending reset link…">{tr("Send reset link")}</SubmitBtn>
+            <div className="flex flex-col gap-4">
+              <p className="text-neema-muted-strong">{tr("Neema accounts use a username, so we can’t send a reset link. Contact us and the Neema team will help you choose a new password.")}</p>
+              {onContact && <button type="button" onClick={onContact} className="min-h-[56px] rounded-xl bg-neema-dark text-lg font-semibold text-neema-cream">{tr("Contact us")}</button>}
               <button type="button" onClick={() => switchMode('login')} className="min-h-[48px] font-semibold text-neema-dark">{tr("Back to log in")}</button>
-            </form>
+            </div>
           ) : isLogin ? (
             <form onSubmit={handleLogin} className="flex flex-col gap-4">
-              {field('login-email', 'Email', Mail, { type: 'email', placeholder: 'you@example.com', value: loginEmail, onChange: (e) => setLoginEmail(e.target.value), autoComplete: 'email' })}
+              {field('login-username', 'Username', AtSign, { type: 'text', placeholder: 'Your username', value: loginUsername, onChange: (e) => setLoginUsername(e.target.value), autoComplete: 'username', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false })}
               {field('login-password', 'Password', Lock, { type: pwType, placeholder: 'Your password', value: loginPassword, onChange: (e) => setLoginPassword(e.target.value), autoComplete: 'current-password' }, true)}
               <button type="button" onClick={() => switchMode('forgot')} className="-mt-1 self-end min-h-[48px] px-1 text-[15px] font-semibold text-neema-dark hover:underline">{tr("Forgot password?")}</button>
               <SubmitBtn loading={isLoading} pendingText="Logging in…">{tr("Log in")}</SubmitBtn>
@@ -271,7 +260,9 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
                 </div>
                 {validation.relationship && <p id="signup-relationship-error" role="alert" className="text-sm font-medium text-neema-dark">{tr(validation.relationship)}</p>}
               </fieldset>
-              {field('signup-email', 'Email', Mail, { type: 'email', placeholder: 'you@example.com', value: signupEmail, onChange: (e) => setSignupEmail(e.target.value), autoComplete: 'email', maxLength: 254 })}
+              {field('signup-username', 'Username', AtSign, { type: 'text', placeholder: 'e.g. amina_n', value: signupUsername, onChange: (e) => setSignupUsername(e.target.value), autoComplete: 'username', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false, maxLength: 24 })}
+              <p className="-mt-2 text-sm text-neema-muted-strong">{tr("You’ll use it to log in. Letters, numbers, dots or underscores.")}</p>
+              {field('signup-email', 'Email (optional)', Mail, { type: 'email', placeholder: 'you@example.com', value: signupEmail, onChange: (e) => setSignupEmail(e.target.value), autoComplete: 'email', maxLength: 254, required: false })}
               {field('signup-password', 'Password', Lock, { type: pwType, placeholder: 'Create a password', value: signupPassword, onChange: (e) => setSignupPassword(e.target.value), autoComplete: 'new-password', minLength: 6 }, true)}
               <p id="password-help" className="text-sm text-neema-muted-strong">{tr("Use at least 6 characters and a password you haven’t used elsewhere.")}</p>
               <div className="flex flex-col gap-3 rounded-2xl bg-neema-cream p-4">
@@ -283,7 +274,9 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, defaultRole, journey }
           ) : (
             <form noValidate onSubmit={handleSignup} className="flex flex-col gap-4">
               {field('signup-name', 'Full name', UserIcon, { type: 'text', placeholder: 'e.g. Amina Fouda', value: signupName, onChange: (e) => setSignupName(e.target.value), autoComplete: 'name', maxLength: 120 })}
-              {field('signup-email', 'Email', Mail, { type: 'email', placeholder: 'you@example.com', value: signupEmail, onChange: (e) => setSignupEmail(e.target.value), autoComplete: 'email', maxLength: 254 })}
+              {field('signup-username', 'Username', AtSign, { type: 'text', placeholder: 'e.g. amina_n', value: signupUsername, onChange: (e) => setSignupUsername(e.target.value), autoComplete: 'username', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false, maxLength: 24 })}
+              <p className="-mt-2 text-sm text-neema-muted-strong">{tr("You’ll use it to log in. Letters, numbers, dots or underscores.")}</p>
+              {field('signup-email', 'Email (optional)', Mail, { type: 'email', placeholder: 'you@example.com', value: signupEmail, onChange: (e) => setSignupEmail(e.target.value), autoComplete: 'email', maxLength: 254, required: false })}
               {field('signup-password', 'Password', Lock, { type: pwType, placeholder: 'Create a password', value: signupPassword, onChange: (e) => setSignupPassword(e.target.value), autoComplete: 'new-password', minLength: 6 }, true)}
               <p id="password-help" className="text-sm text-neema-muted-strong">{tr("Use at least 6 characters and a password you haven’t used elsewhere.")}</p>
               <fieldset className="flex flex-col gap-4 rounded-2xl bg-neema-cream p-4">

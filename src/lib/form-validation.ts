@@ -14,9 +14,25 @@ export const locationSchema = z.object({
   }
 });
 
+/** Username used to log in: 3–24 letters, numbers, dots or underscores. Not case-sensitive. */
+export const usernameSchema = z.string().trim().toLowerCase()
+  .min(3, 'Use at least 3 characters for your username.')
+  .max(24, 'Use 24 characters or fewer for your username.')
+  .regex(/^[a-z0-9][a-z0-9._]*$/, 'Use only letters, numbers, dots or underscores, with no spaces.');
+
+/** Email is optional at sign-up. */
+export const optionalEmailSchema = z.string().trim().max(254, 'Use 254 characters or fewer.')
+  .refine((v) => v === '' || z.string().email().safeParse(v).success, 'Enter a valid email address, or leave it empty.');
+
+export const loginSchema = z.object({
+  username: z.string().trim().min(1, 'Enter your username.'),
+  password: z.string().min(1, 'Enter your password.'),
+});
+
 export const signupSchema = z.object({
   name: z.string().trim().min(1, 'Enter your full name.').max(120, 'Use 120 characters or fewer.'),
-  email: z.string().trim().min(1, 'Enter your email address.').email('Enter a valid email address.').max(254, 'Use 254 characters or fewer.'),
+  username: usernameSchema,
+  email: optionalEmailSchema,
   password: z.string().min(6, 'Use at least 6 characters for your password.'),
 }).and(locationSchema);
 
@@ -31,7 +47,8 @@ export const inviteCodeSchema = z.string().transform((v) => v.toUpperCase().repl
 export const partnerSignupSchema = z.object({
   name: z.string().trim().min(1, 'Enter your full name.').max(120, 'Use 120 characters or fewer.'),
   relationship: z.enum(RELATIONSHIPS, { errorMap: () => ({ message: 'Choose how you are related to her.' }) }),
-  email: z.string().trim().min(1, 'Enter your email address.').email('Enter a valid email address.').max(254, 'Use 254 characters or fewer.'),
+  username: usernameSchema,
+  email: optionalEmailSchema,
   password: z.string().min(6, 'Use at least 6 characters for your password.'),
   code: inviteCodeSchema,
 });

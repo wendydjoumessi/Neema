@@ -9,6 +9,8 @@ const db: Record<string, Row[]> = { profiles: [], medical_profiles: [], pregnanc
 const calls: { table: string; op: string; payload?: unknown }[] = [];
 let session: { user: { id: string; email: string; last_sign_in_at?: string } } | null = null;
 let signInError: { message: string } | null = null;
+const signIns: string[] = [];
+let signUpGivesSession = true;
 let meta: Record<string, unknown> = {};
 const rpcCalls: { fn: string; args?: unknown }[] = [];
 let sharedView: Record<string, unknown> | null = null;
@@ -64,11 +66,12 @@ vi.mock('@/integrations/supabase/client', () => ({
       getUser: () => Promise.resolve({ data: { user: session?.user ?? null } }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
       signInWithPassword: ({ email }: { email: string }) => {
+        signIns.push(email);
         if (signInError) return Promise.resolve({ data: { user: null, session: null }, error: signInError });
         session = { user: { id: 'u1', email, last_sign_in_at: new Date().toISOString(), user_metadata: meta } as never };
         return Promise.resolve({ data: { user: session.user, session }, error: null });
       },
-      signUp: (args: unknown) => { signUps.push(args); return Promise.resolve({ data: { user: { id: 'u2' }, session: null }, error: null }); },
+      signUp: (args: unknown) => { signUps.push(args); return Promise.resolve({ data: { user: { id: 'u2' }, session: signUpGivesSession ? { user: { id: 'u2' } } : null }, error: null }); },
       signOut: () => { session = null; return Promise.resolve({ error: null }); },
       resetPasswordForEmail: () => Promise.resolve({ error: null }),
       updateUser: (u: { data?: Record<string, unknown> }) => { if (u?.data) meta = { ...meta, ...u.data }; return Promise.resolve({ error: null }); },
@@ -106,6 +109,8 @@ beforeEach(() => {
   signInError = null;
   meta = {};
   rpcCalls.length = 0;
+  signIns.length = 0;
+  signUpGivesSession = true;
   sharedView = null;
   myLink = null;
   window.localStorage.clear();
@@ -200,10 +205,12 @@ describe('accounts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     fireEvent.click(screen.getByRole('button', { name: /I’m a mother/ }));
     fireEvent.click(screen.getByRole('button', { name: /I’m pregnant/ }));
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'amina@example.com' } });
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: ' Amina_N ' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrongpass' } });
     fireEvent.click(within(screen.getByRole('button', { name: 'Log in', hidden: false }).closest('form')!).getByRole('button', { name: 'Log in' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/don’t match/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/username and password don’t match/);
+    expect(signIns).toEqual(['amina_n@users.neema.invalid']);
   });
 
   const logInThrough = async (door: RegExp) => {
@@ -212,7 +219,7 @@ describe('accounts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     fireEvent.click(screen.getByRole('button', { name: door }));
     if (door.source.includes('mother')) fireEvent.click(screen.getByRole('button', { name: /I’m pregnant/ }));
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'someone@example.com' } });
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'someone' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
     fireEvent.click(within(screen.getByRole('button', { name: 'Log in', hidden: false }).closest('form')!).getByRole('button', { name: 'Log in' }));
   };
@@ -251,7 +258,8 @@ describe('accounts', () => {
     expect(screen.queryByLabelText('Country')).not.toBeInTheDocument();
     expect(screen.queryByText('Where do you live?')).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Your full name'), { target: { value: 'Paul Fouda' } });
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'paul@example.com' } });
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'Paul.F' } });
+    fireEvent.change(screen.getByLabelText('Email (optional)'), { target: { value: 'paul@example.com' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
     fireEvent.change(screen.getByLabelText('Her invite code (optional)'), { target: { value: 'k7p-4mx' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create my support account' }));
@@ -261,7 +269,8 @@ describe('accounts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create my support account' }));
     await waitFor(() => expect(signUps).toHaveLength(1));
     const data = (signUps[0] as { options: { data: Record<string, unknown> } }).options.data;
-    expect(data).toMatchObject({ full_name: 'Paul Fouda', role: 'partner', relationship: 'partner', invite_code: 'K7P4MX' });
+    expect(data).toMatchObject({ full_name: 'Paul Fouda', username: 'paul.f', contact_email: 'paul@example.com', role: 'partner', relationship: 'partner', invite_code: 'K7P4MX' });
+    expect((signUps[0] as { email: string }).email).toBe('paul.f@users.neema.invalid');
     expect(data).not.toHaveProperty('country');
   });
 
@@ -370,9 +379,12 @@ describe('accounts', () => {
     fireEvent.click(screen.getByRole('button', { name: /I want to avoid pregnancy/ }));
     fireEvent.click(screen.getByRole('tab', { name: 'Sign up' }));
     fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Awa Bello' } });
-    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'awa@example.com' } });
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'awa b' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
     expect(screen.getByLabelText('Country')).toHaveValue('Cameroon');
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByText('Use only letters, numbers, dots or underscores, with no spaces.')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'awa_b' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
     expect(await screen.findByText('Choose your region.')).toBeInTheDocument();
     expect(signUps).toHaveLength(0);
@@ -382,6 +394,33 @@ describe('accounts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
     await waitFor(() => expect(signUps).toHaveLength(1));
     const meta = (signUps[0] as { options: { data: Record<string, string> } }).options.data;
-    expect(meta).toMatchObject({ country: 'Cameroon', region: 'Far North', city: 'Maroua', journey: 'avoid' });
+    expect(meta).toMatchObject({ country: 'Cameroon', region: 'Far North', city: 'Maroua', journey: 'avoid', username: 'awa_b' });
+    expect(meta).not.toHaveProperty('contact_email');
+    expect((signUps[0] as { email: string }).email).toBe('awa_b@users.neema.invalid');
+  });
+
+  it('explains clearly when email confirmation would block a username account', async () => {
+    signUpGivesSession = false;
+    render(<Index />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start free' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    fireEvent.click(screen.getByRole('button', { name: /I’m a support person/ }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Sign up' }));
+    fireEvent.change(screen.getByLabelText('Your full name'), { target: { value: 'Paul' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Friend' }));
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'paul' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create my support account' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/email confirmation is switched on/);
+  });
+
+  it('points Forgot password to Contact us, since usernames have no inbox', async () => {
+    render(<Index />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Start free' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    fireEvent.click(screen.getByRole('button', { name: /I’m a support person/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Contact us' }));
+    expect(await screen.findByLabelText(/Email/)).toBeInTheDocument();
   });
 });

@@ -29,7 +29,7 @@ import type { EmergencyContact } from '@/neema/contacts';
 import { BirthScreen } from '@/components/screens/BirthScreen';
 import {
   CONSENT_VERSION, exportMyData, loadAccount, notPregnant, pregnancyFromRow, requestDeletion, saveAppState, saveBirth, saveContacts, saveConsent,
-  saveMedicalProfile, savePregnancy, saveProfile, signOut, isSessionExpired, loadSharedView, redeemPartnerInvite, endPartnerLink, friendlyError, type Account, type Journey, type PregnancyRow, type Profile,
+  saveMedicalProfile, savePregnancy, saveProfile, signOut, isSessionExpired, displayLogin, USERNAME_DOMAIN, loadSharedView, redeemPartnerInvite, endPartnerLink, friendlyError, type Account, type Journey, type PregnancyRow, type Profile,
 } from '@/lib/account';
 import { MedicineSafety } from '@/components/screens/MedicineSafety';
 import { PartnerLinkScreen } from '@/components/screens/PartnerLinkScreen';
@@ -132,7 +132,11 @@ function AppFlow() {
     }
   };
 
-  const openAccount = async (id: string, email: string | undefined) => {
+  const openAccount = async (id: string, authUser: { email?: string | null; user_metadata?: Record<string, unknown> } | null | undefined) => {
+    const login = displayLogin(authUser);
+    // Real email only: username accounts sit on a hidden address that is never shown.
+    const email = (authUser?.user_metadata?.contact_email as string | undefined)
+      ?? (authUser?.email && !authUser.email.endsWith(`@${USERNAME_DOMAIN}`) ? authUser.email : '');
     setCurrentScreen('loading');
     try {
       const acc = await loadAccount(id);
@@ -140,7 +144,7 @@ function AppFlow() {
       savedContacts.current = JSON.stringify(acc.contacts);
       setAccount(acc);
       setUserId(id);
-      setUser({ id, name: acc.profile?.full_name || email?.split('@')[0] || '', email: email ?? '', role });
+      setUser({ id, name: acc.profile?.full_name || login, email, username: login, role });
       if (recovering.current) { setCurrentScreen('new-password'); return; }
       if (!acc.profile?.consent_terms_at || acc.profile.consent_version !== CONSENT_VERSION) { setCurrentScreen('consent'); return; }
       goMain(acc, role, id);
@@ -159,7 +163,7 @@ function AppFlow() {
         if (!active) return;
         const u = data.session?.user;
         if (u && isSessionExpired(u.last_sign_in_at)) { signOut().finally(() => active && setCurrentScreen('landing')); return; }
-        if (u) openAccount(u.id, u.email);
+        if (u) openAccount(u.id, u);
         else setCurrentScreen((sc) => (sc === 'loading' ? 'landing' : sc));
       })
       .catch(() => active && setCurrentScreen('landing'));
@@ -349,7 +353,7 @@ function AppFlow() {
           window.history.replaceState(null, '', window.location.pathname);
           supabase.auth.getSession().then(({ data }) => {
             const u = data.session?.user;
-            if (u) openAccount(u.id, u.email); else setCurrentScreen('auth');
+            if (u) openAccount(u.id, u); else setCurrentScreen('auth');
           });
         }}
       />
@@ -385,9 +389,10 @@ function AppFlow() {
   if (currentScreen === 'auth') {
     return (
       <AuthScreen 
-        onSignedIn={(id) => supabase.auth.getUser().then(({ data }) => openAccount(id, data.user?.email))}
+        onSignedIn={(id) => supabase.auth.getUser().then(({ data }) => openAccount(id, data.user))}
         onGuest={handleGuest}
         onBack={() => setCurrentScreen(selectedRole === 'mother' ? 'journey' : 'onboarding')}
+        onContact={() => setCurrentScreen('contact')}
         defaultRole={selectedRole}
         journey={selectedJourney}
       />

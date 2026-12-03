@@ -68,7 +68,8 @@ export function ProfileTab({
 
   const pregnant = pregnancy.id !== 'none' && !pregnancy.birthDate && s.journey === 'preg';
   const facts = [
-    { k: 'Email', v: user?.email || '—' },
+    ...(user?.username ? [{ k: 'Username', v: user.username }] : []),
+    ...(user?.email ? [{ k: 'Email', v: user.email }] : []),
     ...(pregnant
       ? [
           { k: 'Due date', v: fmtDate(new Date(pregnancy.dueDate)) },

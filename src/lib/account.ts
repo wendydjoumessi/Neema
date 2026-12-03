@@ -27,17 +27,21 @@ const DAY = 86_400_000;
 
 /** Turn Supabase errors into short, plain messages for the sign-in screens. */
 export function friendlyError(error: unknown): string {
+  if (error instanceof ConfirmationRequiredError) {
+    return 'Your account was created but can’t be opened yet: email confirmation is switched on for Neema. Ask the Neema team to switch it off, then log in with your username.';
+  }
   if (error instanceof WrongRoleError) {
     return error.accountRole === 'mother'
-      ? 'This email belongs to a mother’s account. Go back and choose “I’m a mother” to log in. A support person needs their own account: tap Sign up.'
-      : 'This email belongs to a support person’s account. Go back and choose “I’m a support person” to log in. A mother needs her own account: tap Sign up.';
+      ? 'This username belongs to a mother’s account. Go back and choose “I’m a mother” to log in. A support person needs their own account: tap Sign up.'
+      : 'This username belongs to a support person’s account. Go back and choose “I’m a support person” to log in. A mother needs her own account: tap Sign up.';
   }
   const msg = (error as { message?: string })?.message ?? '';
   if (/invalid_code/i.test(msg)) return 'That code didn’t work. Check it with her, or ask her to send a new one: codes last 7 days.';
   if (/already_linked/i.test(msg)) return 'You’re already linked. To link with someone else, stop sharing first in Profile.';
-  if (/invalid login credentials/i.test(msg)) return 'That email and password don’t match. Check them and try again.';
+  if (/invalid login credentials/i.test(msg)) return 'That username and password don’t match. Check them and try again.';
   if (/email not confirmed/i.test(msg)) return 'Please confirm your email first: open the link we sent you.';
-  if (/already registered|already exists/i.test(msg)) return 'An account with this email already exists. Log in instead.';
+  if (/already registered|already exists/i.test(msg)) return 'That username is already taken. Choose another one, or log in if it’s yours.';
+  if (/email address .* is invalid|email_address_invalid/i.test(msg)) return friendlyError(new ConfirmationRequiredError());
   if (/pwned|leaked|compromised|breached|known.*weak/i.test(msg)) return 'This password has appeared in a data breach. Choose a different password you haven’t used before.';
   if (/password should be at least|weak password/i.test(msg)) return 'Choose a password with at least 6 characters.';
   if (/rate limit|too many/i.test(msg)) return 'Too many tries. Please wait a minute and try again.';
@@ -49,37 +53,61 @@ export function friendlyError(error: unknown): string {
 // Authentication
 // ---------------------------------------------------------------------------
 
-export async function signUp(input: { name: string; email: string; password: string; country: string; region: string; city: string; role: Role; journey?: Journey }) {
-  const validated = signupSchema.parse(input) as { name: string; email: string; password: string; country: string; region: string; city: string };
+/**
+ * Accounts log in with a username, and email is optional. Supabase needs an email behind every
+ * account, so each username gets a private address on a reserved domain that can never receive mail
+ * (RFC 2606 `.invalid`). Their real email, if they gave one, is kept in the account details.
+ */
+export const USERNAME_DOMAIN = 'users.neema.invalid';
+export const authEmailFor = (username: string) => `${username.trim().toLowerCase()}@${USERNAME_DOMAIN}`;
+
+/** What to show for an account: its username, or the email of an older email-only account. */
+export function displayLogin(user: { email?: string | null; user_metadata?: Record<string, unknown> } | null | undefined): string {
+  const username = user?.user_metadata?.username as string | undefined;
+  if (username) return username;
+  const email = user?.email ?? '';
+  return email.endsWith(`@${USERNAME_DOMAIN}`) ? email.split('@')[0] : email;
+}
+
+/** A username sign-up must get a session straight away: there is no inbox to confirm. */
+export class ConfirmationRequiredError extends Error {
+  constructor() { super('confirmation-required'); }
+}
+
+export async function signUp(input: { name: string; username: string; email: string; password: string; country: string; region: string; city: string; role: Role; journey?: Journey }) {
+  const v = signupSchema.parse(input) as { name: string; username: string; email: string; password: string; country: string; region: string; city: string };
   const { data, error } = await supabase.auth.signUp({
-    email: validated.email,
-    password: validated.password,
+    email: authEmailFor(v.username),
+    password: v.password,
     options: {
       data: {
-        full_name: validated.name, role: input.role, journey: input.journey ?? 'preg',
-        country: validated.country, region: validated.region, city: validated.city,
+        full_name: v.name, username: v.username, ...(v.email ? { contact_email: v.email } : {}),
+        role: input.role, journey: input.journey ?? 'preg',
+        country: v.country, region: v.region, city: v.city,
       },
-      emailRedirectTo: window.location.origin,
     },
   });
   if (error) throw error;
-  // With email confirmation on, there is no session until the link is opened.
-  return { user: data.user, needsConfirmation: !data.session };
+  if (!data.session) throw new ConfirmationRequiredError();
+  return { user: data.user };
 }
 
 /** Support-person sign-up. Their code (if any) is kept with the account and used at first log-in. */
-export async function signUpPartner(input: { name: string; relationship: Relationship; email: string; password: string; code: string }) {
-  const v = partnerSignupSchema.parse(input);
+export async function signUpPartner(input: { name: string; relationship: Relationship; username: string; email: string; password: string; code: string }) {
+  const v = partnerSignupSchema.parse(input) as { name: string; relationship: Relationship; username: string; email: string; password: string; code: string };
   const { data, error } = await supabase.auth.signUp({
-    email: v.email,
+    email: authEmailFor(v.username),
     password: v.password,
     options: {
-      data: { full_name: v.name, role: 'partner', relationship: v.relationship, ...(v.code ? { invite_code: v.code } : {}) },
-      emailRedirectTo: window.location.origin,
+      data: {
+        full_name: v.name, username: v.username, ...(v.email ? { contact_email: v.email } : {}),
+        role: 'partner', relationship: v.relationship, ...(v.code ? { invite_code: v.code } : {}),
+      },
     },
   });
   if (error) throw error;
-  return { user: data.user, needsConfirmation: !data.session };
+  if (!data.session) throw new ConfirmationRequiredError();
+  return { user: data.user };
 }
 
 export async function signIn(email: string, password: string) {
@@ -104,8 +132,10 @@ export async function accountRole(user: { id: string; user_metadata?: Record<str
  * Log in only if the account was made for the role the person chose.
  * A mother's account cannot open the support-person app, and the reverse.
  */
-export async function signInAs(email: string, password: string, role: Role) {
-  const user = await signIn(email, password);
+export async function signInAs(username: string, password: string, role: Role) {
+  // Older accounts were made with an email address: still let them in with it.
+  const login = username.includes('@') ? username.trim() : authEmailFor(username);
+  const user = await signIn(login, password);
   if (!user) return user;
   const actual = await accountRole(user);
   if (actual && actual !== role) {
