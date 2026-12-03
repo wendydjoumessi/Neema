@@ -197,6 +197,31 @@ describe('accounts', () => {
     expect(await screen.findByRole('heading', { name: /When did your last period start/ })).toBeInTheDocument();
     const consent = calls.find((c) => c.table === 'profiles' && c.op === 'update');
     expect(consent?.payload).toMatchObject({ consent_version: CONSENT_VERSION, consent_sms: true, consent_partner_sharing: false });
+    expect((consent?.payload as { consent_health_data_at: string | null }).consent_health_data_at).toEqual(expect.any(String));
+  });
+
+  it('gives a support person their own privacy page, without health-data consent', async () => {
+    session = { user: { id: 'u1', email: 'appneema+u.paul@gmail.com', last_sign_in_at: new Date().toISOString() } };
+    db.profiles.push({ id: 'u1', full_name: 'paul', role: 'partner', journey: 'preg', language: 'en', discreet_mode: false });
+    render(<Index />);
+    expect(await screen.findByRole('heading', { name: 'Her trust, your role' })).toBeInTheDocument();
+    expect(screen.getByText('Privacy for support persons')).toBeInTheDocument();
+    expect(screen.queryByText('Your data, your choice')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /may store the health information/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: /Share pregnancy updates/ })).not.toBeInTheDocument();
+    expect(screen.getByText('Her notes, symptoms or health details')).toBeInTheDocument();
+    expect(screen.getByText('Emergency alerts by SMS')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Read the privacy notice' }));
+    expect(screen.getByText('What you can see of hers')).toBeInTheDocument();
+    expect(screen.queryByText(/pregnancy dates, the health information you choose/)).not.toBeInTheDocument();
+    const agree = screen.getByRole('button', { name: 'Agree and continue' });
+    fireEvent.click(screen.getByRole('button', { name: /accept Neema’s terms/ }));
+    expect(agree).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /keep what she shares private/ }));
+    fireEvent.click(agree);
+    await waitFor(() => expect(calls.find((c) => c.table === 'profiles' && c.op === 'update')).toBeTruthy());
+    const consent = calls.find((c) => c.table === 'profiles' && c.op === 'update');
+    expect(consent?.payload).toMatchObject({ consent_version: CONSENT_VERSION, consent_health_data_at: null, consent_partner_sharing: false, consent_sms: true });
   });
 
   it('saves the pregnancy, then offers the medical profile, then opens the app', async () => {
