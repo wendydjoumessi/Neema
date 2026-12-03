@@ -186,7 +186,7 @@ function AppFlow() {
     setCurrentScreen('auth');
   };
 
-  const handleConsent = async (choices: { sms: boolean; partnerSharing: boolean }) => {
+  const handleConsent = async (choices: { sms: boolean; partnerSharing: boolean; healthData: boolean }) => {
     if (!userId) return;
     await saveConsent(userId, choices);
     const acc = await loadAccount(userId);

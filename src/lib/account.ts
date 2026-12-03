@@ -233,12 +233,13 @@ export async function saveProfile(userId: string, patch: TablesUpdate<'profiles'
   if (error) throw error;
 }
 
-export async function saveConsent(userId: string, choices: { sms: boolean; partnerSharing: boolean }) {
+export async function saveConsent(userId: string, choices: { sms: boolean; partnerSharing: boolean; healthData?: boolean }) {
   const now = new Date().toISOString();
   await saveProfile(userId, {
     consent_version: CONSENT_VERSION,
     consent_terms_at: now,
-    consent_health_data_at: now,
+    // A support person enters no health information, so gives no health-data consent.
+    consent_health_data_at: choices.healthData === false ? null : now,
     consent_sms: choices.sms,
     consent_partner_sharing: choices.partnerSharing,
   });
