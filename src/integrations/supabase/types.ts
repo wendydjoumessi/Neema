@@ -138,6 +138,43 @@ export type Database = {
         }
         Relationships: []
       }
+      partner_links: {
+        Row: {
+          accepted_at: string | null
+          code: string
+          created_at: string
+          expires_at: string
+          id: string
+          mother_id: string
+          partner_id: string | null
+          relationship: string | null
+          revoked_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          code: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          mother_id: string
+          partner_id?: string | null
+          relationship?: string | null
+          revoked_at?: string | null
+        }
+        Update: {
+          accepted_at?: string | null
+          code?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          mother_id?: string
+          partner_id?: string | null
+          relationship?: string | null
+          revoked_at?: string | null
+        }
+        Relationships: []
+      }
       pregnancies: {
         Row: {
           baby_nickname: string | null
@@ -253,7 +290,43 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      create_partner_invite: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          code: string
+          expires_at: string
+        }[]
+      }
+      end_partner_link: { Args: Record<PropertyKey, never>; Returns: undefined }
+      my_partner_link: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          accepted_at: string
+          code: string
+          expires_at: string
+          partner_first_name: string
+          relationship: string
+        }[]
+      }
+      partner_shared_view: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          baby_nickname: string
+          doctor_due_date: string
+          due_date: string
+          journey: Database["public"]["Enums"]["neema_journey"]
+          linked_at: string
+          mother_first_name: string
+          outcome_date: string
+          relationship: string
+          sharing: boolean
+          status: Database["public"]["Enums"]["pregnancy_status"]
+        }[]
+      }
+      redeem_partner_invite: {
+        Args: { p_code: string; p_relationship?: string }
+        Returns: undefined
+      }
     }
     Enums: {
       data_request_kind: "export" | "delete"

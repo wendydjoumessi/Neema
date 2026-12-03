@@ -22,6 +22,13 @@
       "when": 1795620473839,
       "tag": "0002_profile_location",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796292537415,
+      "tag": "0003_partner_links",
+      "breakpoints": true
     }
   ]
 }
