@@ -186,13 +186,6 @@ function AppFlow() {
     setCurrentScreen('auth');
   };
 
-  const handleGuest = (guest: User) => {
-    setUser(guest);
-    setUserId(null);
-    setAccount(null);
-    goMain(null, guest.role, guest.id);
-  };
-
   const handleConsent = async (choices: { sms: boolean; partnerSharing: boolean }) => {
     if (!userId) return;
     await saveConsent(userId, choices);
@@ -387,7 +380,6 @@ function AppFlow() {
     return (
       <AuthScreen 
         onSignedIn={(id) => supabase.auth.getUser().then(({ data }) => openAccount(id, data.user))}
-        onGuest={handleGuest}
         onBack={() => setCurrentScreen(selectedRole === 'mother' ? 'journey' : 'onboarding')}
         onContact={() => setCurrentScreen('contact')}
         defaultRole={selectedRole}
@@ -403,7 +395,6 @@ function AppFlow() {
         relationship={partnerRel}
         notice={partnerNotice}
         onLinked={() => openPartner(userId)}
-        onExplore={() => showPartnerSample(userId)}
         onLogout={handleLogout}
       />
     );

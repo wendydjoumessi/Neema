@@ -750,6 +750,7 @@ export const FR: Record<string, string> = {
   "e.g. Little one": "ex. Petit cœur",
   "e.g. paracetamol, ibuprofen": "ex. paracétamol, ibuprofène",
   "e.g. Paul Fouda": "ex. Paul Fouda",
+  "e.g. paul_f": "ex. paul_f",
   "e.g. penicillin": "ex. pénicilline",
   "e.g. Uncle Joseph": "ex. Tonton Joseph",
   "e.g. Île-de-France": "ex. Île-de-France",

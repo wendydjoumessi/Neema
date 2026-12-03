@@ -1,12 +1,11 @@
 import { LanguageSwitch } from '@/i18n/LanguageSwitch';
 import { tr } from '@/i18n';
 import { useRef, useState } from 'react';
-import { Mail, Lock, User as UserIcon, ArrowLeft, Eye, EyeOff, ShieldCheck, LoaderCircle, MapPin, Globe2, Map as MapIcon, Home, ChevronDown, AtSign, KeyRound, HeartHandshake, Link2 } from 'lucide-react';
+import { Mail, Lock, ArrowLeft, Eye, EyeOff, ShieldCheck, LoaderCircle, MapPin, Globe2, Map as MapIcon, Home, ChevronDown, AtSign, KeyRound, HeartHandshake, Link2 } from 'lucide-react';
 import { CAMEROON, COUNTRIES, REGIONS } from '@/neema/location';
 import { cn } from '@/lib/utils';
 import { Segmented } from '@/neema/ui';
 import { PregnantArt, SupportArt } from '@/neema/art';
-import { User } from '@/types/pregnancy';
 import { friendlyError, signInAs, signUp, signUpPartner, type Journey } from '@/lib/account';
 import logo from '@/assets/logo.png';
 import { Button } from '@/components/ui/button';
@@ -16,8 +15,6 @@ import { toast } from 'sonner';
 interface AuthScreenProps {
   /** Called once the person is signed in with a real account. */
   onSignedIn: (userId: string) => void;
-  /** Called for "Continue as guest": nothing is saved. */
-  onGuest: (user: User) => void;
   onBack: () => void;
   /** Opens Contact us (used by Forgot password). */
   onContact?: () => void;
@@ -32,7 +29,7 @@ const RELATIONSHIP_LABEL: Record<Relationship, string> = {
   partner: 'Husband or partner', mother: 'Mother', sister: 'Sister', friend: 'Friend', other: 'Other family',
 };
 
-export function AuthScreen({ onSignedIn, onGuest, onBack, onContact, defaultRole, journey }: AuthScreenProps) {
+export function AuthScreen({ onSignedIn, onBack, onContact, defaultRole, journey }: AuthScreenProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [mode, setMode] = useState<Mode>('login');
@@ -43,7 +40,6 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, onContact, defaultRole
 
   const [loginUsername, setLoginUsername] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
-  const [signupName, setSignupName] = useState('');
   const [signupEmail, setSignupEmail] = useState('');
   const [signupUsername, setSignupUsername] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
@@ -92,7 +88,7 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, onContact, defaultRole
     setError('');
     setNotice('');
     if (isPartner) { handlePartnerSignup(); return; }
-    const result = signupSchema.safeParse({ name: signupName, username: signupUsername, email: signupEmail, password: signupPassword, country, region, city });
+    const result = signupSchema.safeParse({ username: signupUsername, email: signupEmail, password: signupPassword, country, region, city });
     if (!result.success) {
       const errors = fieldErrors(result.error);
       setValidation(errors);
@@ -101,7 +97,7 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, onContact, defaultRole
     }
     setValidation({});
     run(async () => {
-      const v = result.data as { name: string; username: string; email: string; password: string; country: string; region: string; city: string };
+      const v = result.data as { username: string; email: string; password: string; country: string; region: string; city: string };
       const { user } = await signUp({ ...v, role: defaultRole, journey });
       if (!user) throw new Error('Account creation did not return a user');
       setSignupPassword('');
@@ -111,7 +107,7 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, onContact, defaultRole
   };
 
   const handlePartnerSignup = () => {
-    const result = partnerSignupSchema.safeParse({ name: signupName, relationship, username: signupUsername, email: signupEmail, password: signupPassword, code: inviteCode });
+    const result = partnerSignupSchema.safeParse({ relationship, username: signupUsername, email: signupEmail, password: signupPassword, code: inviteCode });
     if (!result.success) {
       const errors = fieldErrors(result.error);
       setValidation(errors);
@@ -127,10 +123,6 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, onContact, defaultRole
       toast.success(tr('Your account is ready. You’re signed in.'));
       onSignedIn(user.id);
     });
-  };
-
-  const handleGuestLogin = () => {
-    onGuest({ id: 'guest', name: 'Guest', email: 'guest@neema.app', role: defaultRole });
   };
 
   const switchMode = (m: Mode) => {
@@ -245,7 +237,6 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, onContact, defaultRole
                 <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-white text-neema-lilac-ink"><HeartHandshake className="h-5 w-5" /></span>
                 <p className="text-[15px] leading-[21px]">{tr("You get your own account. She chooses what to share with you, and can stop at any time. You can’t see her private notes or health details.")}</p>
               </div>
-              {field('signup-name', 'Your full name', UserIcon, { type: 'text', placeholder: 'e.g. Paul Fouda', value: signupName, onChange: (e) => setSignupName(e.target.value), autoComplete: 'name', maxLength: 120 })}
               <fieldset className="flex flex-col gap-2" aria-describedby={validation.relationship ? 'signup-relationship-error' : undefined}>
                 <legend className="mb-1.5 text-[13px] font-semibold text-neema-ink">{tr("You are her…")}</legend>
                 <div id="signup-relationship" tabIndex={-1} role="radiogroup" aria-label={tr("You are her…")} className="flex flex-wrap gap-2">
@@ -260,7 +251,7 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, onContact, defaultRole
                 </div>
                 {validation.relationship && <p id="signup-relationship-error" role="alert" className="text-sm font-medium text-neema-dark">{tr(validation.relationship)}</p>}
               </fieldset>
-              {field('signup-username', 'Username', AtSign, { type: 'text', placeholder: 'e.g. amina_n', value: signupUsername, onChange: (e) => setSignupUsername(e.target.value), autoComplete: 'username', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false, maxLength: 24 })}
+              {field('signup-username', 'Username', AtSign, { type: 'text', placeholder: 'e.g. paul_f', value: signupUsername, onChange: (e) => setSignupUsername(e.target.value), autoComplete: 'username', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false, maxLength: 24 })}
               <p className="-mt-2 text-sm text-neema-muted-strong">{tr("You’ll use it to log in. Letters, numbers, dots or underscores.")}</p>
               {field('signup-email', 'Email (optional)', Mail, { type: 'email', placeholder: 'you@example.com', value: signupEmail, onChange: (e) => setSignupEmail(e.target.value), autoComplete: 'email', maxLength: 254, required: false })}
               {field('signup-password', 'Password', Lock, { type: pwType, placeholder: 'Create a password', value: signupPassword, onChange: (e) => setSignupPassword(e.target.value), autoComplete: 'new-password', minLength: 6 }, true)}
@@ -273,7 +264,6 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, onContact, defaultRole
             </form>
           ) : (
             <form noValidate onSubmit={handleSignup} className="flex flex-col gap-4">
-              {field('signup-name', 'Full name', UserIcon, { type: 'text', placeholder: 'e.g. Amina Fouda', value: signupName, onChange: (e) => setSignupName(e.target.value), autoComplete: 'name', maxLength: 120 })}
               {field('signup-username', 'Username', AtSign, { type: 'text', placeholder: 'e.g. amina_n', value: signupUsername, onChange: (e) => setSignupUsername(e.target.value), autoComplete: 'username', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false, maxLength: 24 })}
               <p className="-mt-2 text-sm text-neema-muted-strong">{tr("You’ll use it to log in. Letters, numbers, dots or underscores.")}</p>
               {field('signup-email', 'Email (optional)', Mail, { type: 'email', placeholder: 'you@example.com', value: signupEmail, onChange: (e) => setSignupEmail(e.target.value), autoComplete: 'email', maxLength: 254, required: false })}
@@ -296,14 +286,6 @@ export function AuthScreen({ onSignedIn, onGuest, onBack, onContact, defaultRole
           )}
         </section>
         </div>
-
-        <div className="my-6 flex items-center gap-3 text-sm text-neema-muted-strong">
-          <span className="h-px flex-1 bg-neema-line" /> {tr(" or ")}<span className="h-px flex-1 bg-neema-line" />
-        </div>
-        <button type="button" disabled={isLoading} onClick={handleGuestLogin}
-          className="neema-press flex min-h-[52px] w-full items-center justify-center rounded-xl border border-neema-border bg-white px-4 font-semibold text-neema-ink transition-transform duration-150 active:scale-[0.98]">
-          {tr(isPartner ? 'Look around with sample information' : 'Continue as guest')}</button>
-        <p className="mt-2 text-center text-[15px] text-neema-muted-strong">{tr(isPartner ? 'Nothing is shared and nothing is saved.' : 'As a guest, nothing is saved when you close Neema.')}</p>
 
         <p className="mt-auto flex items-start justify-center gap-2 pt-8 text-center text-sm text-neema-muted-strong">
           <ShieldCheck className="mt-0.5 h-4 w-4 flex-none text-neema-success-ink" />

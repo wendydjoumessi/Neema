@@ -10,13 +10,12 @@ import { LanguageSwitch } from '@/i18n/LanguageSwitch';
  * Shown to a signed-in support person who is not linked yet (or whose link ended):
  * enter the code she sent, or look around with sample information meanwhile.
  */
-export function PartnerLinkScreen({ name, relationship, notice, onLinked, onExplore, onLogout }: {
+export function PartnerLinkScreen({ name, relationship, notice, onLinked, onLogout }: {
   name: string;
   relationship: string;
   /** e.g. "Amina stopped sharing" or a failed saved code. */
   notice?: string;
   onLinked: () => void;
-  onExplore: () => void;
   onLogout: () => void;
 }) {
   const [code, setCode] = useState('');
@@ -60,8 +59,6 @@ export function PartnerLinkScreen({ name, relationship, notice, onLinked, onExpl
             {busy && <LoaderCircle aria-hidden="true" className="h-5 w-5 motion-safe:animate-spin" />}{tr("Link with her")}
           </button>
         </form>
-
-        <button type="button" onClick={onExplore} className="mt-4 min-h-[52px] rounded-xl border border-neema-border bg-white font-semibold">{tr("Look around with sample information")}</button>
       </div>
     </div>
   );

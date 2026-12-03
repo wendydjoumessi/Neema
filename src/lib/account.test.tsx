@@ -255,9 +255,10 @@ describe('accounts', () => {
     fireEvent.click(screen.getByRole('button', { name: /I’m a support person/ }));
     fireEvent.click(screen.getByRole('tab', { name: 'Sign up' }));
     expect(screen.getByRole('heading', { name: 'Join her on Neema' })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/full name/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /sample information/ })).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Country')).not.toBeInTheDocument();
     expect(screen.queryByText('Where do you live?')).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Your full name'), { target: { value: 'Paul Fouda' } });
     fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'Paul.F' } });
     fireEvent.change(screen.getByLabelText('Email (optional)'), { target: { value: 'paul@example.com' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
@@ -269,7 +270,7 @@ describe('accounts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create my support account' }));
     await waitFor(() => expect(signUps).toHaveLength(1));
     const data = (signUps[0] as { options: { data: Record<string, unknown> } }).options.data;
-    expect(data).toMatchObject({ full_name: 'Paul Fouda', username: 'paul.f', contact_email: 'paul@example.com', role: 'partner', relationship: 'partner', invite_code: 'K7P4MX' });
+    expect(data).toMatchObject({ full_name: 'paul.f', username: 'paul.f', contact_email: 'paul@example.com', role: 'partner', relationship: 'partner', invite_code: 'K7P4MX' });
     expect((signUps[0] as { email: string }).email).toBe('paul.f@users.neema.invalid');
     expect(data).not.toHaveProperty('country');
   });
@@ -320,16 +321,15 @@ describe('accounts', () => {
     expect(db.profiles[0].journey).toBe('ttc');
   });
 
-  it('asks a mother what brings her, and sends family planning straight to the app', async () => {
+  it('asks a mother what brings her, then goes to sign-in with no guest option', async () => {
     render(<Index />);
     fireEvent.click(await screen.findByRole('button', { name: 'Start free' }));
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     fireEvent.click(screen.getByRole('button', { name: /I’m a mother/ }));
     expect(screen.getByRole('heading', { name: 'What brings you to Neema?' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /I want to avoid pregnancy/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Continue as guest' }));
-    expect(screen.queryByRole('heading', { name: /When did your last period start/ })).not.toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Find a method that fits your life' })).toBeInTheDocument();
+    expect(screen.getByText('Mother’s account')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /guest|sample information/i })).not.toBeInTheDocument();
   });
 
   it('asks a new mother for her baby’s birth date instead of pregnancy dates', async () => {
@@ -379,7 +379,6 @@ describe('accounts', () => {
     fireEvent.click(screen.getByRole('button', { name: /I’m a mother/ }));
     fireEvent.click(screen.getByRole('button', { name: /I want to avoid pregnancy/ }));
     fireEvent.click(screen.getByRole('tab', { name: 'Sign up' }));
-    fireEvent.change(screen.getByLabelText('Full name'), { target: { value: 'Awa Bello' } });
     fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'awa b' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
     expect(screen.getByLabelText('Country')).toHaveValue('Cameroon');
@@ -395,7 +394,8 @@ describe('accounts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
     await waitFor(() => expect(signUps).toHaveLength(1));
     const meta = (signUps[0] as { options: { data: Record<string, string> } }).options.data;
-    expect(meta).toMatchObject({ country: 'Cameroon', region: 'Far North', city: 'Maroua', journey: 'avoid', username: 'awa_b' });
+    expect(meta).toMatchObject({ country: 'Cameroon', region: 'Far North', city: 'Maroua', journey: 'avoid', username: 'awa_b', full_name: 'awa_b' });
+    expect(screen.queryByLabelText(/Full name/)).not.toBeInTheDocument();
     expect(meta).not.toHaveProperty('contact_email');
     expect((signUps[0] as { email: string }).email).toBe('awa_b@users.neema.invalid');
   });
@@ -407,7 +407,6 @@ describe('accounts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     fireEvent.click(screen.getByRole('button', { name: /I’m a support person/ }));
     fireEvent.click(screen.getByRole('tab', { name: 'Sign up' }));
-    fireEvent.change(screen.getByLabelText('Your full name'), { target: { value: 'Paul' } });
     fireEvent.click(screen.getByRole('radio', { name: 'Friend' }));
     fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'paul' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });

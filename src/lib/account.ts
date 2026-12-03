@@ -74,14 +74,14 @@ export class ConfirmationRequiredError extends Error {
   constructor() { super('confirmation-required'); }
 }
 
-export async function signUp(input: { name: string; username: string; email: string; password: string; country: string; region: string; city: string; role: Role; journey?: Journey }) {
-  const v = signupSchema.parse(input) as { name: string; username: string; email: string; password: string; country: string; region: string; city: string };
+export async function signUp(input: { username: string; email: string; password: string; country: string; region: string; city: string; role: Role; journey?: Journey }) {
+  const v = signupSchema.parse(input) as { username: string; email: string; password: string; country: string; region: string; city: string };
   const { data, error } = await supabase.auth.signUp({
     email: authEmailFor(v.username),
     password: v.password,
     options: {
       data: {
-        full_name: v.name, username: v.username, ...(v.email ? { contact_email: v.email } : {}),
+        full_name: v.username, username: v.username, ...(v.email ? { contact_email: v.email } : {}),
         role: input.role, journey: input.journey ?? 'preg',
         country: v.country, region: v.region, city: v.city,
       },
@@ -93,14 +93,14 @@ export async function signUp(input: { name: string; username: string; email: str
 }
 
 /** Support-person sign-up. Their code (if any) is kept with the account and used at first log-in. */
-export async function signUpPartner(input: { name: string; relationship: Relationship; username: string; email: string; password: string; code: string }) {
-  const v = partnerSignupSchema.parse(input) as { name: string; relationship: Relationship; username: string; email: string; password: string; code: string };
+export async function signUpPartner(input: { relationship: Relationship; username: string; email: string; password: string; code: string }) {
+  const v = partnerSignupSchema.parse(input) as { relationship: Relationship; username: string; email: string; password: string; code: string };
   const { data, error } = await supabase.auth.signUp({
     email: authEmailFor(v.username),
     password: v.password,
     options: {
       data: {
-        full_name: v.name, username: v.username, ...(v.email ? { contact_email: v.email } : {}),
+        full_name: v.username, username: v.username, ...(v.email ? { contact_email: v.email } : {}),
         role: 'partner', relationship: v.relationship, ...(v.code ? { invite_code: v.code } : {}),
       },
     },
