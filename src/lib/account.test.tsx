@@ -132,6 +132,17 @@ describe('pregnancy dating', () => {
     expect(q.trimester).toBe(3);
   });
 
+  it('explains sign-up failures instead of a vague message', () => {
+    const confirm = /Auto-confirm email/;
+    expect(friendlyError({ message: 'Error sending confirmation email' })).toMatch(confirm);
+    expect(friendlyError({ message: 'Email address "paul@users.neema.invalid" is invalid', code: 'email_address_invalid' })).toMatch(confirm);
+    expect(friendlyError({ message: 'Database error saving new user' })).toMatch(/problem on our side/);
+    expect(friendlyError({ message: 'Password should contain at least one character of each: abcdefghijklmnopqrstuvwxyz, 0123456789' })).toMatch(/letters, numbers and a symbol/);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(friendlyError({ message: 'Something odd', status: 500 })).toBe('Something went wrong. Please try again. (Details: 500 · Something odd)');
+    expect(friendlyError(undefined)).toBe('Something went wrong. Please try again.');
+  });
+
   it('gives plain error messages', () => {
     expect(friendlyError({ message: 'Invalid login credentials' })).toMatch(/don’t match/);
     expect(friendlyError({ message: 'Failed to fetch' })).toMatch(/No connection/);
@@ -450,7 +461,7 @@ describe('accounts', () => {
     fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'paul' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create my support account' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/email confirmation is switched on/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Auto-confirm email/);
   });
 
   it('points Forgot password to Contact us, since usernames have no inbox', async () => {
