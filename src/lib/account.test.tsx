@@ -97,7 +97,7 @@ vi.mock('@/integrations/supabase/client', () => ({
 }));
 
 import Index from '@/pages/Index';
-import { CONSENT_VERSION, pregnancyFromRow, friendlyError } from './account';
+import { CONSENT_VERSION, pregnancyFromRow, friendlyError, authEmailFor, isHiddenEmail, displayLogin } from './account';
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const consented = { consent_version: CONSENT_VERSION, consent_terms_at: '2026-11-01T00:00:00Z', consent_health_data_at: '2026-11-01T00:00:00Z' };
@@ -141,6 +141,17 @@ describe('pregnancy dating', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(friendlyError({ message: 'Something odd', status: 500 })).toBe('Something went wrong. Please try again. (Details: 500 · Something odd)');
     expect(friendlyError(undefined)).toBe('Something went wrong. Please try again.');
+  });
+
+  it('hides the team-inbox address behind each username', () => {
+    expect(authEmailFor(' Paul.F ')).toBe('appneema+u.paul.f@gmail.com');
+    expect(isHiddenEmail('appneema+u.paul.f@gmail.com')).toBe(true);
+    expect(isHiddenEmail('old@users.neema.invalid')).toBe(true);
+    expect(isHiddenEmail('appneema@gmail.com')).toBe(false);
+    expect(isHiddenEmail('amina@example.com')).toBe(false);
+    expect(displayLogin({ email: 'appneema+u.paul.f@gmail.com' })).toBe('paul.f');
+    expect(displayLogin({ email: 'amina@example.com' })).toBe('amina@example.com');
+    expect(friendlyError({ message: 'This email address is not allowed. Placeholder, reserved, or mistyped domain such as example.com or gmai.com cannot receive email.' })).toMatch(/problem on our side/);
   });
 
   it('gives plain error messages', () => {
@@ -223,7 +234,7 @@ describe('accounts', () => {
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrongpass' } });
     fireEvent.click(within(screen.getByRole('button', { name: 'Log in', hidden: false }).closest('form')!).getByRole('button', { name: 'Log in' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/username and password don’t match/);
-    expect(signIns).toEqual(['amina_n@users.neema.invalid']);
+    expect(signIns).toEqual(['appneema+u.amina_n@gmail.com']);
   });
 
   const logInThrough = async (door: RegExp) => {
@@ -284,7 +295,7 @@ describe('accounts', () => {
     await waitFor(() => expect(signUps).toHaveLength(1));
     const data = (signUps[0] as { options: { data: Record<string, unknown> } }).options.data;
     expect(data).toMatchObject({ full_name: 'paul.f', username: 'paul.f', contact_email: 'paul@example.com', role: 'partner', relationship: 'partner', invite_code: 'K7P4MX' });
-    expect((signUps[0] as { email: string }).email).toBe('paul.f@users.neema.invalid');
+    expect((signUps[0] as { email: string }).email).toBe('appneema+u.paul.f@gmail.com');
     expect(data).not.toHaveProperty('country');
   });
 
@@ -410,7 +421,7 @@ describe('accounts', () => {
     expect(meta).toMatchObject({ country: 'Cameroon', region: 'Far North', city: 'Maroua', journey: 'avoid', username: 'awa_b', full_name: 'awa_b' });
     expect(screen.queryByLabelText(/Full name/)).not.toBeInTheDocument();
     expect(meta).not.toHaveProperty('contact_email');
-    expect((signUps[0] as { email: string }).email).toBe('awa_b@users.neema.invalid');
+    expect((signUps[0] as { email: string }).email).toBe('appneema+u.awa_b@gmail.com');
   });
 
   const openPartnerSignup = async () => {
