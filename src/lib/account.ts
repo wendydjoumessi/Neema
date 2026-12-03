@@ -28,7 +28,7 @@ const DAY = 86_400_000;
 /** Turn Supabase errors into short, plain messages for the sign-in screens. */
 export function friendlyError(error: unknown): string {
   if (error instanceof ConfirmationRequiredError) {
-    return 'Your account was created but can’t be opened yet: email confirmation is switched on for Neema. Ask the Neema team to switch it off, then log in with your username.';
+    return 'Your account can’t be opened yet: Neema still asks for email confirmation. Ask the Neema team to turn on “Auto-confirm email”, then try again.';
   }
   if (error instanceof WrongRoleError) {
     return error.accountRole === 'mother'
@@ -41,12 +41,20 @@ export function friendlyError(error: unknown): string {
   if (/invalid login credentials/i.test(msg)) return 'That username and password don’t match. Check them and try again.';
   if (/email not confirmed/i.test(msg)) return 'Please confirm your email first: open the link we sent you.';
   if (/already registered|already exists/i.test(msg)) return 'That username is already taken. Choose another one, or log in if it’s yours.';
-  if (/email address .* is invalid|email_address_invalid/i.test(msg)) return friendlyError(new ConfirmationRequiredError());
+  // Auto-confirm is off: Supabase tries to email the account's hidden address and fails.
+  if (/email address .* is invalid|email_address_invalid|sending (the )?confirmation|confirmation (email|mail)|error sending|send.*email|hook/i.test(msg)) return friendlyError(new ConfirmationRequiredError());
+  if (/database error saving new user|unexpected_failure/i.test(msg)) return 'We couldn’t create your account because of a problem on our side. Please try again in a few minutes.';
+  if (/signups? not allowed|signup.*disabled/i.test(msg)) return 'New accounts are switched off for Neema at the moment.';
+  if (/password should contain|password.*(uppercase|lowercase|digit|symbol|character)/i.test(msg)) return 'Your password needs letters, numbers and a symbol. Try something like mango-river-27!';
   if (/pwned|leaked|compromised|breached|known.*weak/i.test(msg)) return 'This password has appeared in a data breach. Choose a different password you haven’t used before.';
   if (/password should be at least|weak password/i.test(msg)) return 'Choose a password with at least 6 characters.';
   if (/rate limit|too many/i.test(msg)) return 'Too many tries. Please wait a minute and try again.';
   if (/failed to fetch|network/i.test(msg)) return 'No connection. Check your data or Wi-Fi and try again.';
-  return 'Something went wrong. Please try again.';
+  // Unknown: keep the plain message, but show the technical reason so it can be reported.
+  console.error('[Neema] unexpected error', error);
+  const code = (error as { code?: string; status?: number })?.code ?? (error as { status?: number })?.status;
+  const detail = [code, msg].filter(Boolean).join(' · ').slice(0, 160);
+  return detail ? `Something went wrong. Please try again. (Details: ${detail})` : 'Something went wrong. Please try again.';
 }
 
 // ---------------------------------------------------------------------------
