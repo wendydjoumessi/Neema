@@ -16,17 +16,18 @@ export type Database = {
     Tables: {
       app_state: {
         Row: {
-          state: Json
+          state: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          state?: Json
+          state?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
-          state?: Json
+          state?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -40,6 +41,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -67,6 +69,7 @@ export type Database = {
           relationship: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           alert_by_sms?: boolean
           created_at?: string
@@ -104,6 +107,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           allergies?: string | null
           blood_group?: string | null
@@ -149,6 +153,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           baby_nickname?: string | null
           created_at?: string
@@ -200,6 +205,7 @@ export type Database = {
           role: Database["public"]["Enums"]["neema_role"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           consent_health_data_at?: string | null
@@ -247,28 +253,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      create_partner_invite: { Args: Record<PropertyKey, never>; Returns: { code: string; expires_at: string }[] }
-      redeem_partner_invite: { Args: { p_code: string; p_relationship?: string }; Returns: undefined }
-      end_partner_link: { Args: Record<PropertyKey, never>; Returns: undefined }
-      my_partner_link: {
-        Args: Record<PropertyKey, never>
-        Returns: { code: string; expires_at: string; accepted_at: string | null; partner_first_name: string; relationship: string | null }[]
-      }
-      partner_shared_view: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          mother_first_name: string
-          journey: Database["public"]["Enums"]["neema_journey"]
-          sharing: boolean
-          due_date: string | null
-          doctor_due_date: string | null
-          status: Database["public"]["Enums"]["pregnancy_status"] | null
-          outcome_date: string | null
-          baby_nickname: string | null
-          relationship: string | null
-          linked_at: string
-        }[]
-      }
+      [_ in never]: never
     }
     Enums: {
       data_request_kind: "export" | "delete"
